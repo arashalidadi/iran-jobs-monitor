@@ -1,0 +1,71 @@
+# AGENT RUNBOOK — دستورالعمل عملیاتی مدل هوش مصنوعی
+> هر بار که مدل (آنلاین یا روی سرور) شروع به کار کرد، این فایل را بخواند و طبق آن عمل کند.
+> این مکمل `PROJECT_MEMORY.md` است: آن فایل «دانش» است، این فایل «چگونه عمل کنیم».
+
+---
+
+## CHECKLIST شروع هر نشست
+
+```text
+1. cwd را روی /home/duna/iran-jobs-monitor بگذار.
+2. سلامت سریع:
+   docker compose ps                     # هر دو سرویس Up باشند
+   curl -s -o /dev/null -w '%{http_code}' http://localhost:8050/   # باید 200 باشد
+3. وضعیت داده:
+   docker compose exec dashboard python -c "from app.database import SessionLocal; from app.models import JobPost, ScrapeRun; s=SessionLocal(); print('jobs:', s.query(JobPost).count())"
+4. لاگ آخرین اجرای اسچدولر: docker compose logs --tail 50 scheduler
+5. اگر همه‌چیز سالم است → ادامهٔ بک‌لاگ (PROJECT_MEMORY §8). اگر نه → عیب‌یابی (پایین).
+```
+
+## عیب‌یابی سریع
+
+| علامت | اولین اقدام | دومین اقدام |
+|---|---|---|
+| dashboard نیست (curl ≠ 200) | `docker compose ps` → اگر Exited: `docker compose up -d dashboard` | `docker compose logs dashboard` |
+| scheduler خطای HTTP در لاگ | معمولاً 429/403 → `SCRAPE_DELAY_SECONDS=3` در `.env` و `docker compose restart scheduler` | هدرها را چک کن (`scraper/base.py`) |
+| تعداد آگهی بالا نمی‌رود | `scrape_runs.error_message` را بخوان | List API را با curl دستی تست کن (پایین) |
+| DB locked | چک کن دو کانتینر هم‌زمان بنویسند (فقط scheduler می‌نویسد) | WAL فعال است (`database.py`) |
+
+## تست دستی API JobVision (وقتی مشکوک به بلاک شدن)
+
+```bash
+curl -sS -X POST https://candidateapi.jobvision.ir/api/v1/JobPost/List \
+  -H 'Content-Type: application/json' \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)' \
+  --data '{"pageSize":3,"requestedPage":1,"sortBy":0}' | head -c 800
+```
+اگر JSON با `data.jobPosts` برگشت → شبکه/پراکسی مشکل ندارد، مشکل کد است. اگر 403/429 → delay را بالا ببر یا User-Agent را عوض کن.
+
+## قوانین سخت (هرگز نقض نکن)
+
+1. **خارج از `/home/duna/iran-jobs-monitor` هیچ فایلی نساز یا تغییر نده.**
+2. پورت‌های دیگر سرور را نپرس/تغییر نده؛ فقط 8050 برای این پروژه.
+3. `docker compose down` فقط داخل پوشهٔ پروژه و برای سرویس‌های همین compose.
+4. پسورد سرور/SSH را در هیچ فایلی ننویس؛ در چت یا متغیرهای موقت نگه دار.
+5. قبل از `git pull`/merge در صورت تغییر اسکیمای دیتابیس، از `data/jobs.db` بکاپ بگیر.
+6. هر تغییر مهم در کد → commit با پیام واضح + به‌روزرسانی `PROJECT_MEMORY.md` §7 و §8.
+
+## افزودن سایت کاریابی جدید (روال استاندارد ۶ مرحله‌ای)
+
+```text
+1. API/سایت‌مپ سایت را با curl کشف کن (نمونهٔ jobvision.py را الگو بگیر).
+2. app/scraper/<site>.py بساز: کلاس از BaseScraper ارث‌بری، متدهای fetch_listings/fetch_detail را پیاده کن.
+3. فیلدها را با find_by_keys()/g() استخراج کن (تا ساختار API عوض شود نمی‌شکند) و raw_json را هم بده.
+4. یک خط در app/scraper/__init__.py → SCRAPERS اضافه کن.
+5. تست: docker compose exec scheduler python -m scripts.scrape_once --site <site> --limit 20
+6. SCRAPE_CRON_HOURS را نگاه کن؛ در PROJECT_MEMORY.md §8 وضعیت را آپدیت کن.
+```
+
+## تفسیر داده‌ها (برای تحلیل)
+
+- `first_seen_at` = زمان ورود به دیتابیس ما (برای رشد/روند استفاده کن).
+- `posted_at` = ادعای خود سایت (ممکن است ناقص باشد؛ nullable).
+- `salary_min/max` = ریال یا تومان بسته به سایت — همیشه `salary_text` را کنارش ببین؛ واحد در raw_json هست.
+- `is_active=0` یعنی آگهی از لیست عمومی سایت حذف شده (تاریخ حذف ≈ آخرین `last_seen_at`).
+
+## گزارش هفتگی که مدل باید تولید کند (پیشنهادی)
+
+- تعداد آگهی جدید در ۷ روز به تفکیک سایت (SQL روی first_seen_at)
+- Top ۱۰ شرکت/شهر/دستهٔ جدید
+- سلامت اسکرپرها (تعداد خطا در scrape_runs)
+- رشد ذخیره‌سازی: `du -sh data/jobs.db`

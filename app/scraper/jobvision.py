@@ -1,0 +1,245 @@
+"""اسکرپر جاب‌ویژن (jobvision.ir) — با API داخلی سایت
+
+منابع داده:
+  1) List API   : POST https://candidateapi.jobvision.ir/api/v1/JobPost/List
+                   body: {"pageSize":30,"requestedPage":1,"sortBy":0,"searchTimeRange":0,
+                          "keyword":"","searchId":null}
+                   -> data.jobPosts + data.totalCount
+  2) Detail API : GET https://candidateapi.jobvision.ir/api/v1/JobPost/Detail?jobPostId={id}
+                   -> data.* (توضیحات HTML، دسته‌ها، مهارت‌ها، حقوق، تاریخ‌ها و ...)
+  3) Sitemap    : GET https://jobvision.ir/sitemap/jobposts.xml   (بک‌فیل کامل همه اگهی‌ها)
+
+مقاوم‌سازی: نام کلیدهای response ممکن است به‌مرور تغییر کند؛ همه فیلدها با جستجوی
+چندنامی و بازگشتی استخراج می‌شوند و JSON خام همیشه در ستون raw_json ذخیره می‌شود
+تا هیچ داده‌ای از دست نرود و بعداً بتوان فیلدهای جدید را اضافه کرد.
+"""
+import logging
+import re
+import xml.etree.ElementTree as ET
+
+from app.scraper.base import (
+    BaseScraper,
+    find_by_keys,
+    find_number,
+    g,
+    html_to_text,
+    parse_date,
+    parse_salary,
+)
+
+log = logging.getLogger(__name__)
+
+BASE_URL = "https://jobvision.ir"
+LIST_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/List"
+DETAIL_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/Detail"
+SITEMAP_URL = "https://jobvision.ir/sitemap/jobposts.xml"
+PAGE_SIZE = 30
+SORT_NEWEST = 0
+
+
+def _first_title(value):
+    """از لیست/دیکشنری احتمالی مقادیر مرتبط، عنوان فارسی/انگلیسی را برمی‌گرداند."""
+    if isinstance(value, dict):
+        return value.get("titleFa") or value.get("title") or value.get("titleEn") or value.get("name")
+    if isinstance(value, list) and value:
+        first = value[0]
+        if isinstance(first, dict):
+            return first.get("titleFa") or first.get("title") or first.get("titleEn") or first.get("name")
+        return str(first)
+    return value if isinstance(value, str) else None
+
+
+def extract_skills(data):
+    """مهارت‌ها را از هر شاخه‌ای از response پیدا و یکتاسازی می‌کند."""
+    raw = find_by_keys(data, ("skill",))
+    out, seen = [], set()
+
+    def collect(x):
+        if isinstance(x, dict):
+            t = x.get("title") or x.get("titleFa") or x.get("name")
+            if isinstance(t, str):
+                out.append(t.strip())
+            else:
+                for v in x.values():
+                    collect(v)
+        elif isinstance(x, list):
+            for i in x:
+                collect(i)
+        elif isinstance(x, str) and len(x) < 60:
+            out.append(x.strip())
+
+    if raw is not None:
+        collect(raw)
+    uniq = []
+    for s in out:
+        if s and s.lower() not in seen:
+            seen.add(s.lower())
+            uniq.append(s)
+    return uniq[:30] or None
+
+
+class JobVisionScraper(BaseScraper):
+    site_name = "jobvision"
+    base_url = BASE_URL
+
+    # ---------------- لیست اگهی‌ها (تشخیص اگهی جدید) ----------------
+
+    def fetch_listings(self, page: int = 1):
+        """یک صفحه از جدیدترین اگهی‌ها: -> (items, has_more)"""
+        payload = {
+            "pageSize": PAGE_SIZE,
+            "requestedPage": page,
+            "sortBy": SORT_NEWEST,      # 0 = جدیدترین
+            "searchTimeRange": 0,       # 0 = همه زمان‌ها
+            "keyword": self.keyword,
+            "searchId": None,
+        }
+        resp = self.post_json(LIST_URL, payload)
+        data = (resp or {}).get("data") or {}
+        rows = data.get("jobPosts") or []
+        total = int(data.get("totalCount") or 0)
+        items = [self._normalize_list_item(r) for r in rows]
+        items = [i for i in items if i.get("source_id") and i.get("title")]
+        has_more = (page * PAGE_SIZE) < total and len(rows) > 0
+        log.info("jobvision | صفحه %d: %d اگهی (totalCount=%d)", page, len(items), total)
+        return items, has_more
+
+    def _normalize_list_item(self, row: dict) -> dict:
+        jid = str(g(row, "id", "jobPostId", "jobPostID") or "")
+        company = row.get("company") if isinstance(row.get("company"), dict) else {}
+        logo = company.get("logo") or g(row, "companyLogo", "logo")
+
+        city = province = None
+        loc = row.get("locations") or row.get("location")
+        if isinstance(loc, list) and loc:
+            first = loc[0]
+            if isinstance(first, dict):
+                city = first.get("city") or first.get("title") or first.get("name")
+                province = first.get("province") or city
+            else:
+                city = province = str(first)
+        elif isinstance(loc, str):
+            city = province = loc or None
+
+        job_type = _first_title(row.get("jobTypes") or row.get("jobType"))
+        work_mode = _first_title(row.get("workMode") or row.get("workModes") or row.get("cooperationTypes"))
+        exp = _first_title(row.get("experienceLevels") or row.get("experience"))
+        category = _first_title(row.get("jobCategories") or row.get("jobCategory"))
+
+        salary_text = row.get("salaryText") or row.get("salary")
+        if isinstance(salary_text, dict):
+            salary_text = salary_text.get("title") or salary_text.get("titleFa")
+        smin, smax = parse_salary(salary_text)
+
+        posted = parse_date(g(row, "publishDateTime", "lastUpdateDateTime", "createDateTime", "datePosted"))
+
+        title = str(row.get("title") or row.get("jobPostTitle") or "").strip()
+        company_name = (company.get("name") or company.get("namePersian") or g(row, "companyName") or "").strip() or None
+
+        return {
+            "source_id": jid,
+            "title": title,
+            "company_name": company_name,
+            "company_logo_url": logo,
+            "province": province,
+            "city": city,
+            "job_type": job_type,
+            "work_mode": work_mode,
+            "experience_level": exp,
+            "category": category,
+            "salary_min": smin,
+            "salary_max": smax,
+            "salary_text": salary_text,
+            "posted_at": posted,
+            "skills": extract_skills(row),
+            "url": f"{BASE_URL}/jobs/{jid}",
+            "raw": row,
+        }
+
+    # ---------------- جزئیات کامل هر اگهی ----------------
+
+    def fetch_detail(self, source_id: str, url=None) -> dict:
+        resp = self.get_json(DETAIL_URL, params={"jobPostId": source_id})
+        data = (resp or {}).get("data") or {}
+        if not data:
+            raise ValueError(f"پاسخ خالی از Detail API برای {source_id}")
+
+        out = {"url": url or f"{BASE_URL}/jobs/{source_id}"}
+
+        title = g(data, "title", "jobPostTitle")
+        if title:
+            out["title"] = str(title).strip()
+
+        company = data.get("company") if isinstance(data.get("company"), dict) else {}
+        if company.get("name") or company.get("namePersian"):
+            out["company_name"] = company.get("name") or company.get("namePersian")
+        if company.get("logo"):
+            out["company_logo_url"] = company.get("logo")
+
+        category = _first_title(data.get("jobCategories"))
+        if category:
+            out["category"] = category
+        job_type = _first_title(data.get("jobTypes") or data.get("jobType"))
+        if job_type:
+            out["job_type"] = job_type
+        work_mode = _first_title(data.get("workMode") or data.get("workModes") or data.get("cooperationTypes"))
+        if work_mode:
+            out["work_mode"] = work_mode
+        exp = _first_title(data.get("experienceLevels") or data.get("experience"))
+        if exp:
+            out["experience_level"] = exp
+
+        loc = data.get("locations") or data.get("jobLocations")
+        if isinstance(loc, list) and loc and isinstance(loc[0], dict):
+            out["city"] = loc[0].get("city") or loc[0].get("title") or None
+            out["province"] = loc[0].get("province") or out.get("city")
+
+        smin = find_number(data, ("minSalary", "salaryFrom"))
+        smax = find_number(data, ("maxSalary", "salaryTo"))
+        salary_text = data.get("salaryText") or data.get("salaryTitle")
+        if isinstance(salary_text, dict):
+            salary_text = salary_text.get("title") or salary_text.get("titleFa")
+        if smin is not None:
+            out["salary_min"] = smin
+        if smax is not None:
+            out["salary_max"] = smax
+        if salary_text:
+            out["salary_text"] = str(salary_text)
+
+        posted = parse_date(find_by_keys(data, ("publishDateTime", "createDateTime", "datePosted")))
+        if posted:
+            out["posted_at"] = posted
+        deadline = parse_date(find_by_keys(data, ("applicationDeadline", "deadlineDateTime", "validThrough", "deadline")))
+        if deadline:
+            out["deadline"] = deadline
+
+        skills = extract_skills(data)
+        if skills:
+            out["skills"] = skills
+
+        desc_html = find_by_keys(data, ("description",))
+        if desc_html:
+            text = html_to_text(desc_html)
+            if text:
+                out["description"] = text
+
+        out["raw"] = data
+        return out
+
+    # ---------------- بک‌فیل کامل از سایت‌مپ ----------------
+
+    def fetch_sitemap_ids(self):
+        """همه شناسه‌های اگهی موجود در سایت‌مپ رسمی را برمی‌گرداند (فقط بار اول)."""
+        resp = self.get(SITEMAP_URL)
+        root = ET.fromstring(resp.content)  # سایت‌مپ ممکن است UTF-16 باشد؛ ET خودکار تشخیص می‌دهد
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        ids = []
+        for loc in root.findall(".//sm:loc", ns):
+            m = re.search(r"/jobs/(?:job-detail/)?(\d+)", loc.text or "")
+            if m:
+                ids.append(m.group(1))
+        if not ids:
+            log.warning("jobvision | سایت‌مپ خالی بود یا ساختار آن تغییر کرده است")
+        else:
+            log.info("jobvision | سایت‌مپ: %d شناسه اگهی", len(ids))
+        return ids
