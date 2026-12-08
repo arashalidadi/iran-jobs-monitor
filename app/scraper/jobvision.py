@@ -28,6 +28,8 @@ from app.scraper.base import (
     html_to_text,
     parse_date,
     parse_salary,
+    to_float,
+    to_str,
 )
 
 log = logging.getLogger(__name__)
@@ -122,33 +124,37 @@ class JobVisionScraper(BaseScraper):
         if isinstance(loc, list) and loc:
             first = loc[0]
             if isinstance(first, dict):
-                city = first.get("city") or first.get("title") or first.get("name")
-                province = first.get("province") or city
+                city = to_str(first.get("city") or first.get("title") or first.get("name"))
+                province = to_str(first.get("province")) or city
             else:
-                city = province = str(first)
+                city = province = to_str(first)
         elif isinstance(loc, str):
-            city = province = loc or None
+            city = province = to_str(loc) or None
 
-        job_type = _first_title(row.get("jobTypes") or row.get("jobType"))
-        work_mode = _first_title(row.get("workMode") or row.get("workModes") or row.get("cooperationTypes"))
-        exp = _first_title(row.get("experienceLevels") or row.get("experience"))
-        category = _first_title(row.get("jobCategories") or row.get("jobCategory"))
+        job_type = to_str(_first_title(row.get("jobTypes") or row.get("jobType")))
+        work_mode = to_str(_first_title(row.get("workMode") or row.get("workModes") or row.get("cooperationTypes")))
+        exp = to_str(_first_title(row.get("experienceLevels") or row.get("experience")))
+        category = to_str(_first_title(row.get("jobCategories") or row.get("jobCategory")))
 
-        salary_text = row.get("salaryText") or row.get("salary")
-        if isinstance(salary_text, dict):
-            salary_text = salary_text.get("title") or salary_text.get("titleFa")
+        salary_text = to_str(row.get("salaryText") or row.get("salary"))
         smin, smax = parse_salary(salary_text)
 
         posted = parse_date(g(row, "publishDateTime", "lastUpdateDateTime", "createDateTime", "datePosted"))
 
-        title = str(row.get("title") or row.get("jobPostTitle") or "").strip()
-        company_name = (company.get("name") or company.get("namePersian") or g(row, "companyName") or "").strip() or None
+        title = to_str(row.get("title") or row.get("jobPostTitle")) or ""
+        company_name = (
+            to_str(company.get("name"))
+            or to_str(company.get("namePersian"))
+            or to_str(company.get("titleFa"))
+            or to_str(company.get("titleEn"))
+            or to_str(g(row, "companyName"))
+        )
 
         return {
             "source_id": jid,
             "title": title,
             "company_name": company_name,
-            "company_logo_url": logo,
+            "company_logo_url": str(logo) if logo else None,
             "province": province,
             "city": city,
             "job_type": job_type,
@@ -174,45 +180,56 @@ class JobVisionScraper(BaseScraper):
 
         out = {"url": url or f"{BASE_URL}/jobs/{source_id}"}
 
-        title = g(data, "title", "jobPostTitle")
+        title = to_str(g(data, "title", "jobPostTitle"))
         if title:
-            out["title"] = str(title).strip()
+            out["title"] = title
 
         company = data.get("company") if isinstance(data.get("company"), dict) else {}
-        if company.get("name") or company.get("namePersian"):
-            out["company_name"] = company.get("name") or company.get("namePersian")
-        if company.get("logo"):
-            out["company_logo_url"] = company.get("logo")
+        # در Detail API نام شرکت می‌تواند رشته یا شیء {titleFa, titleEn} باشد — to_str هر دو را پوشش می‌دهد
+        company_name = (
+            to_str(company.get("name"))
+            or to_str(company.get("namePersian"))
+            or to_str(company.get("titleFa"))
+            or to_str(company.get("titleEn"))
+            or to_str(company.get("title"))
+            or to_str(g(data, "companyName"))
+        )
+        if company_name:
+            out["company_name"] = company_name
+        logo = company.get("logo") or g(data, "companyLogo", "logo")
+        if logo:
+            out["company_logo_url"] = str(logo)
 
-        category = _first_title(data.get("jobCategories"))
+        category = to_str(_first_title(data.get("jobCategories")))
         if category:
             out["category"] = category
-        job_type = _first_title(data.get("jobTypes") or data.get("jobType"))
+        job_type = to_str(_first_title(data.get("jobTypes") or data.get("jobType")))
         if job_type:
             out["job_type"] = job_type
-        work_mode = _first_title(data.get("workMode") or data.get("workModes") or data.get("cooperationTypes"))
+        work_mode = to_str(_first_title(data.get("workMode") or data.get("workModes") or data.get("cooperationTypes")))
         if work_mode:
             out["work_mode"] = work_mode
-        exp = _first_title(data.get("experienceLevels") or data.get("experience"))
+        exp = to_str(_first_title(data.get("experienceLevels") or data.get("experience")))
         if exp:
             out["experience_level"] = exp
 
         loc = data.get("locations") or data.get("jobLocations")
         if isinstance(loc, list) and loc and isinstance(loc[0], dict):
-            out["city"] = loc[0].get("city") or loc[0].get("title") or None
-            out["province"] = loc[0].get("province") or out.get("city")
+            city = to_str(loc[0].get("city") or loc[0].get("title"))
+            province = to_str(loc[0].get("province")) or city
+            if city:
+                out["city"] = city
+                out["province"] = province
 
         smin = find_number(data, ("minSalary", "salaryFrom"))
         smax = find_number(data, ("maxSalary", "salaryTo"))
-        salary_text = data.get("salaryText") or data.get("salaryTitle")
-        if isinstance(salary_text, dict):
-            salary_text = salary_text.get("title") or salary_text.get("titleFa")
+        salary_text = to_str(data.get("salaryText") or data.get("salaryTitle"))
         if smin is not None:
-            out["salary_min"] = smin
+            out["salary_min"] = to_float(smin)
         if smax is not None:
-            out["salary_max"] = smax
+            out["salary_max"] = to_float(smax)
         if salary_text:
-            out["salary_text"] = str(salary_text)
+            out["salary_text"] = salary_text
 
         posted = parse_date(find_by_keys(data, ("publishDateTime", "createDateTime", "datePosted")))
         if posted:

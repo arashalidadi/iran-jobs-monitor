@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from app.database import SessionLocal
 from app.models import JobPost, ScrapeRun
 from app.scraper import get_scraper
+from app.scraper.base import to_float, to_str
 from config import KNOWN_STOP, REQUEST_TIMEOUT, SCRAPE_DELAY
 
 log = logging.getLogger(__name__)
@@ -23,6 +24,30 @@ DETAIL_FIELDS = (
     "posted_at", "deadline",
 )
 
+TEXT_FIELDS = {
+    "url", "title", "company_name", "company_logo_url", "province", "city",
+    "job_type", "work_mode", "experience_level", "category", "salary_text", "description",
+}
+SALARY_FIELDS = {"salary_min", "salary_max"}
+
+
+def _clean_field(field: str, value):
+    """مقدار هر فیلد را به نوع امن برای دیتابیس تبدیل می‌کند (سنگر دفاعی نهایی)."""
+    if value in (None, "", []):
+        return None
+    if field in TEXT_FIELDS:
+        return to_str(value)
+    if field in SALARY_FIELDS:
+        return to_float(value)
+    if field == "skills":
+        if isinstance(value, list):
+            cleaned = [to_str(v) for v in value]
+            cleaned = [s for s in cleaned if s]
+            return cleaned or None
+        s = to_str(value)
+        return [s] if s else None
+    return value
+
 
 def _fake_source_id(site: str, item: dict) -> str:
     key = f"{site}|{item.get('url') or item.get('title')}"
@@ -30,14 +55,14 @@ def _fake_source_id(site: str, item: dict) -> str:
 
 
 def _new_job(site: str, item: dict) -> JobPost:
-    data = {k: item.get(k) for k in BASIC_FIELDS}
+    data = {k: _clean_field(k, item.get(k)) for k in BASIC_FIELDS}
     return JobPost(site=site, source_id=str(item["source_id"]), is_active=True, **data)
 
 
 def _apply_detail(job: JobPost, detail: dict):
     """فیلدهای خالی را از جزئیات کامل پر می‌کند و JSON خام را ذخیره می‌کند."""
     for field in DETAIL_FIELDS:
-        val = detail.get(field)
+        val = _clean_field(field, detail.get(field))
         if val in (None, "", []):
             continue
         if getattr(job, field, None) in (None, "", []):
