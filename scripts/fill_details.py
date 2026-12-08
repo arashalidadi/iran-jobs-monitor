@@ -12,6 +12,7 @@ import argparse
 import logging
 import time
 
+import requests
 from sqlalchemy import cast, Integer
 
 from app.database import SessionLocal
@@ -62,6 +63,25 @@ def run(site: str, limit: int = 0) -> dict:
                     consecutive_errors = 0
                     db.commit()
                     scraper._sleep()
+                    continue
+                except requests.exceptions.HTTPError as exc:
+                    status = getattr(getattr(exc, "response", None), "status_code", None)
+                    if status == 404:
+                        # اگهی بعد از تولید سایت‌مپ حذف شده — قطعی است، خطا حساب نمی‌شود
+                        job.is_active = False
+                        job.raw_json = {"fillStatus": "deleted"}
+                        stats["expired"] += 1
+                        consecutive_errors = 0
+                        db.commit()
+                        scraper._sleep()
+                        continue
+                    stats["failed"] += 1
+                    consecutive_errors += 1
+                    log.warning("خطای جزئیات %s/%s (پیاپی=%d): %s", site, job.source_id, consecutive_errors, exc)
+                    if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                        log.error("خطاهای پیاپی زیاد — احتمال محدودیت موقت API؛ توقف این اجرا. بعداً دوباره اجرا کنید.")
+                        return stats
+                    time.sleep(max(scraper.delay * 2, 3))
                     continue
                 except Exception as exc:
                     stats["failed"] += 1

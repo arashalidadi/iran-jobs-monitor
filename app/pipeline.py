@@ -1,7 +1,15 @@
-"""پایپ‌لاین اصلی: اجرای اسکرپ -> تشخیص اگهی جدید -> ذخیره کامل جزئیات -> ثبت لاگ اجرا."""
+"""پایپ‌لاین اصلی: اجرای اسکرپ -> تشخیص اگهی جدید -> ذخیره کامل جزئیات -> ثبت لاگ اجرا.
+
+حالت افزایشی دو مسیر دارد:
+  1) مسیر اصلی: List API (صفحات جدیدترین‌ها)
+  2) مسیر جایگزین: تفاضل شناسه‌های سایت‌مپ با دیتابیس — وقتی List API محدود/ناکام است
+     (سایت‌مپ فقط ۲ درخواست gzip است و هرگز محدود نمی‌شود؛ فقط اگهی‌های جدید را می‌دهد)
+"""
 import hashlib
 import logging
 from datetime import datetime, timedelta, timezone
+
+import requests
 
 from app.database import SessionLocal
 from app.models import JobPost, ScrapeRun
@@ -29,7 +37,6 @@ TEXT_FIELDS = {
     "job_type", "work_mode", "experience_level", "category", "salary_text", "description",
 }
 SALARY_FIELDS = {"salary_min", "salary_max"}
-DATE_FIELDS = {"posted_at", "deadline"}
 
 
 def _clean_field(field: str, value):
@@ -88,8 +95,61 @@ def mark_stale_inactive(db, site: str, days: int = 45):
         log.info("%d اگهی قدیمی غیرفعال شد (site=%s)", n, site)
 
 
+def _save_new_job_from_detail(db, site: str, sid: str, scraper, stats) -> JobPost:
+    """رکورد اسکلتی می‌سازد، جزئیات می‌گیرد و ذخیره می‌کند؛ 404/خالی = غیرفعال (نه خطا)."""
+    job = JobPost(
+        site=site,
+        source_id=sid,
+        is_active=True,
+        url=f"{scraper.base_url}/jobs/{sid}",
+        title="؟",
+    )
+    db.add(job)
+    db.flush()
+    stats["new"] += 1
+    try:
+        detail = scraper.fetch_detail(sid)
+        _apply_detail(job, detail)
+        stats["details"] += 1
+    except ValueError:
+        # پاسخ خالی: اگهی منقضی/حذف‌شده در مبدأ
+        job.is_active = False
+        job.raw_json = {"fillStatus": "expired"}
+    except requests.exceptions.HTTPError as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        if status == 404:
+            # اگهی بعد از تولید سایت‌مپ حذف شده — قطعی است، خطا حساب نمی‌شود
+            job.is_active = False
+            job.raw_json = {"fillStatus": "deleted"}
+        else:
+            log.warning("جزئیات اگهی %s ناکام ماند: %s", sid, exc)
+    except Exception as exc:
+        log.warning("جزئیات اگهی %s ناکام ماند: %s", sid, exc)
+    db.commit()
+    scraper._sleep()
+    return job
+
+
+def _sitemap_incremental(scraper, db, run, stats) -> None:
+    """مسیر جایگزین افزایشی: تفاضل سایت‌مپ — فقط اگهی‌های جدید جزئیات می‌گیرند."""
+    site = scraper.site_name
+    ids = scraper.fetch_sitemap_ids()
+    existing = {
+        row[0] for row in db.query(JobPost.source_id).filter(JobPost.site == site).all()
+    }
+    new_ids = [i for i in ids if i not in existing]
+    stats["seen"] += len(ids)
+    log.info("تفاضل سایت‌مپ: %d شناسه کل، %d اگهی جدید", len(ids), len(new_ids))
+    for sid in new_ids:
+        _save_new_job_from_detail(db, site, sid, scraper, stats)
+
+
 def run_site(site: str, *, keyword: str = "", max_pages: int = 0, fetch_details: bool = True) -> dict:
-    """بررسی دوره‌ای یک سایت: صفحات جدیدترین‌ها -> اگهی جدید با جزئیات کامل در دیتابیس."""
+    """بررسی دوره‌ای یک سایت: صفحات جدیدترین‌ها -> اگهی جدید با جزئیات کامل در دیتابیس.
+
+    اگر List API در صفحهٔ اول با 500/403/429 رد شد یا خالی برگشت، خودکار به حالت
+    تفاضل سایت‌مپ سوئیچ می‌کند تا هیچ اگهی جدیدی از دست نرود.
+    """
     from config import JOBVISION_KEYWORD
 
     keyword = keyword or (JOBVISION_KEYWORD if site == "jobvision" else "")
@@ -102,12 +162,26 @@ def run_site(site: str, *, keyword: str = "", max_pages: int = 0, fetch_details:
 
     stats = {"pages": 0, "seen": 0, "new": 0, "updated": 0, "details": 0}
     consecutive_known = 0
+    fell_back = False
     try:
         page = 1
         while True:
-            items, has_more = scraper.fetch_listings(page)
+            try:
+                items, has_more = scraper.fetch_listings(page)
+            except requests.exceptions.HTTPError as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if page == 1 and status in (500, 403, 429):
+                    # List API محدود است → سوئیچ به تفاضل سایت‌مپ (هرگز رکورد از دست نمی‌رود)
+                    log.warning("List API ناکام (HTTP %s) — سوئیچ به حالت تفاضل سایت‌مپ", status)
+                    fell_back = True
+                    break
+                raise
             stats["pages"] = page
             if not items:
+                if page == 1 and stats["seen"] == 0:
+                    # پاسخ رد‌شده (isSuccess:false) یا خالی — تفاضل سایت‌مپ مطمئن‌تر است
+                    log.warning("List API صفحه ۱ خالی داد — سوئیچ به حالت تفاضل سایت‌مپ")
+                    fell_back = True
                 break
             for item in items:
                 sid = str(item.get("source_id") or _fake_source_id(site, item))
@@ -146,6 +220,10 @@ def run_site(site: str, *, keyword: str = "", max_pages: int = 0, fetch_details:
                 break
             page += 1
             scraper._sleep()
+
+        if fell_back:
+            db.rollback()
+            _sitemap_incremental(scraper, db, run, stats)
 
         mark_stale_inactive(db, site)
         run.status = "success"
