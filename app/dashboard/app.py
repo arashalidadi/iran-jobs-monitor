@@ -5,6 +5,8 @@
 
 داده هر بار مستقیماً از دیتابیس خوانده می‌شود (بدون کش میانی)؛ یعنی هر اگهی
 جدیدی که اسکرپر ثبت کند، در رفرش بعدی داشبورد بلافاصله دیده می‌شود.
+نمودارها فقط بر اساس رکوردهای تکمیل‌شده محاسبه می‌شوند (رکوردهای اسکلتی «؟»
+که هنوز جزئیات نگرفته‌اند وارد نمودار نمی‌شوند تا با نامشخص مخدوش نگردند).
 """
 import logging
 from datetime import datetime, timedelta
@@ -66,6 +68,7 @@ def load_data():
                 "id": p.id,
                 "site": p.site,
                 "title": p.title,
+                "is_skeleton": p.title == "؟",   # رکورد اسکلتی بک‌فیل — هنوز بدون جزئیات
                 "company": p.company_name or "نامشخص",
                 "city": p.city or "نامشخص",
                 "job_type": p.job_type or "نامشخص",
@@ -88,6 +91,15 @@ def load_data():
     return df, run
 
 
+def _filled(df: pd.DataFrame) -> pd.DataFrame:
+    """فقط رکوردهای تکمیل‌شده — نمودارها نباید با placeholderهای «؟» مخدوش شوند."""
+    if "is_skeleton" in df.columns:
+        d = df[~df["is_skeleton"]]
+        if not d.empty:
+            return d
+    return df
+
+
 def kpi_card(value, label):
     return dbc.Col(
         dbc.Card(
@@ -103,6 +115,7 @@ def kpi_card(value, label):
 
 def fig_bar_cities(df: pd.DataFrame):
     """نمودار ۱ — Bar: شهرهای پراگهی."""
+    df = _filled(df)
     top = df["city"].value_counts().head(10)
     fig = px.bar(
         x=top.values,
@@ -118,6 +131,7 @@ def fig_bar_cities(df: pd.DataFrame):
 
 def fig_donut_experience(df: pd.DataFrame):
     """نمودار ۲ — Donut: توزیع سطح تجربه."""
+    df = _filled(df)
     s = df["experience"].value_counts().head(8)
     fig = px.pie(values=s.values, names=s.index, hole=0.55, template=TEMPLATE)
     fig.update_layout(title="توزیع سطح تجربه موردنیاز", margin=dict(l=10, r=10, t=50, b=10))
@@ -127,6 +141,7 @@ def fig_donut_experience(df: pd.DataFrame):
 
 def fig_line_trend(df: pd.DataFrame):
     """نمودار ۳ — Line: روند روزانه اگهی‌ها در ۳۰ روز اخیر."""
+    df = _filled(df)
     today = datetime.now().date()
     start = today - timedelta(days=30)
     d = df.dropna(subset=["date_used"]).copy()
@@ -148,6 +163,7 @@ def fig_line_trend(df: pd.DataFrame):
 
 def fig_pie_jobtype(df: pd.DataFrame):
     """نمودار ۴ — Pie: توزیع نوع همکاری."""
+    df = _filled(df)
     s = df["job_type"].value_counts().head(8)
     fig = px.pie(values=s.values, names=s.index, template=TEMPLATE)
     fig.update_layout(title="توزیع نوع همکاری", margin=dict(l=10, r=10, t=50, b=10))
@@ -157,6 +173,7 @@ def fig_pie_jobtype(df: pd.DataFrame):
 
 def fig_scatter_companies(df: pd.DataFrame):
     """نمودار ۵ — Scatter: شرکت‌ها (تعداد اگهی در برابر میانگین حقوق)؛ در نبود حقوق، رشد تجمعی."""
+    df = _filled(df)
     comp = (
         df.groupby("company")
         .agg(count=("id", "count"), salary=("salary_mid", "mean"))
@@ -192,6 +209,7 @@ def fig_scatter_companies(df: pd.DataFrame):
 
 
 def latest_table(df: pd.DataFrame):
+    df = _filled(df)
     d = df.sort_values("first_seen_local", ascending=False).head(20)
     rows = []
     for _, r in d.iterrows():
@@ -255,6 +273,7 @@ def build(df: pd.DataFrame, run):
 
     new_today = int((df["first_seen_local"].dt.date == today).sum())
     new_week = int((df["first_seen_local"] >= week_ago).sum())
+    filled_count = int((~df["is_skeleton"]).sum()) if "is_skeleton" in df.columns else len(df)
 
     if run is not None:
         stamp = run.finished_at or run.started_at
@@ -280,10 +299,10 @@ def build(df: pd.DataFrame, run):
             dbc.Row(
                 [
                     kpi_card(len(df), "کل اگهی‌های ذخیره‌شده"),
+                    kpi_card(filled_count, "اگهی با جزئیات کامل"),
                     kpi_card(new_today, "اگهی جدید امروز"),
                     kpi_card(new_week, "اگهی ۷ روز اخیر"),
                     kpi_card(df["company"].nunique(), "شرکت‌های فعال"),
-                    kpi_card(df["city"].nunique(), "شهرها"),
                     kpi_card(df["site"].nunique(), "سایت‌های پایش‌شده"),
                 ],
                 className="g-2 mb-4",
