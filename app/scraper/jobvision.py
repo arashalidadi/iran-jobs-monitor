@@ -5,14 +5,17 @@
                    body: {"pageSize":30,"requestedPage":1,"sortBy":0,"searchTimeRange":0,
                           "keyword":"","searchId":null}
                    -> data.jobPosts + data.totalCount
+                   (در پاسخ رد‌شده isSuccess=false می‌آید — معمولا محدودیت موقت)
   2) Detail API : GET https://candidateapi.jobvision.ir/api/v1/JobPost/Detail?jobPostId={id}
                    -> data.* (توضیحات HTML، دسته‌ها، مهارت‌ها، حقوق، تاریخ‌ها و ...)
-  3) Sitemap    : GET https://jobvision.ir/sitemap/jobposts.xml   (بک‌فیل کامل همه اگهی‌ها)
+  3) Sitemap    : GET https://jobvision.ir/sitemap.xml (index) → فایل‌های jobposts-*.xml.gz
+                   (آدرس قدیمی sitemap/jobposts.xml حذف شده و فقط fallback است)
 
 مقاوم‌سازی: نام کلیدهای response ممکن است به‌مرور تغییر کند؛ همه فیلدها با جستجوی
 چندنامی و بازگشتی استخراج می‌شوند و JSON خام همیشه در ستون raw_json ذخیره می‌شود
 تا هیچ داده‌ای از دست نرود و بعداً بتوان فیلدهای جدید را اضافه کرد.
 """
+import gzip as _gzip
 import logging
 import re
 import xml.etree.ElementTree as ET
@@ -32,7 +35,8 @@ log = logging.getLogger(__name__)
 BASE_URL = "https://jobvision.ir"
 LIST_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/List"
 DETAIL_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/Detail"
-SITEMAP_URL = "https://jobvision.ir/sitemap/jobposts.xml"
+SITEMAP_INDEX_URL = "https://jobvision.ir/sitemap.xml"      # index → jobposts-*.xml.gz
+SITEMAP_URL = "https://jobvision.ir/sitemap/jobposts.xml"   # آدرس قدیمی — فقط fallback
 PAGE_SIZE = 30
 SORT_NEWEST = 0
 
@@ -95,6 +99,10 @@ class JobVisionScraper(BaseScraper):
             "searchId": None,
         }
         resp = self.post_json(LIST_URL, payload)
+        if isinstance(resp, dict) and resp.get("isSuccess") is False:
+            # معمولا محدودیت موقت (rate-limit) — توقف آرام این اجرا؛ اجرای بعدی زمان‌بند دوباره تلاش می‌کند
+            log.warning("jobvision | List API رد شد (statusCode=%s) — احتمال محدودیت موقت؛ اجرای بعدی تلاش می‌کند", resp.get("statusCode"))
+            return [], False
         data = (resp or {}).get("data") or {}
         rows = data.get("jobPosts") or []
         total = int(data.get("totalCount") or 0)
@@ -229,17 +237,40 @@ class JobVisionScraper(BaseScraper):
     # ---------------- بک‌فیل کامل از سایت‌مپ ----------------
 
     def fetch_sitemap_ids(self):
-        """همه شناسه‌های اگهی موجود در سایت‌مپ رسمی را برمی‌گرداند (فقط بار اول)."""
-        resp = self.get(SITEMAP_URL)
-        root = ET.fromstring(resp.content)  # سایت‌مپ ممکن است UTF-16 باشد؛ ET خودکار تشخیص می‌دهد
+        """همه شناسه‌های اگهی را از sitemap index (فایل‌های jobposts-*.xml.gz) می‌گیرد."""
+        resp = self.get(SITEMAP_INDEX_URL)
+        root = ET.fromstring(resp.content)
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-        ids = []
-        for loc in root.findall(".//sm:loc", ns):
-            m = re.search(r"/jobs/(?:job-detail/)?(\d+)", loc.text or "")
-            if m:
-                ids.append(m.group(1))
+        files = [
+            (loc.text or "").strip()
+            for loc in root.findall(".//sm:loc", ns)
+            if "jobposts" in (loc.text or "")
+        ]
+        if not files:
+            log.warning("jobvision | فایل jobposts در sitemap index پیدا نشد؛ fallback به آدرس قدیمی")
+            files = [SITEMAP_URL]
+        log.info("jobvision | sitemap index: %d فایل اگهی‌ها", len(files))
+
+        ids, seen = [], set()
+        for url in files:
+            try:
+                r = self.get(url)
+                content = r.content
+                if url.endswith(".gz") or content[:2] == b"\x1f\x8b":
+                    content = _gzip.decompress(content)
+                part = ET.fromstring(content)
+                added = 0
+                for loc in part.findall(".//sm:loc", ns):
+                    m = re.search(r"/jobs/(?:job-detail/)?(\d+)", loc.text or "")
+                    if m and m.group(1) not in seen:
+                        seen.add(m.group(1))
+                        ids.append(m.group(1))
+                        added += 1
+                log.info("jobvision | %s: +%d شناسه (مجموع %d)", url.rsplit("/", 1)[-1], added, len(ids))
+            except Exception as exc:
+                log.warning("jobvision | خواندن %s ناکام ماند: %s", url, exc)
         if not ids:
-            log.warning("jobvision | سایت‌مپ خالی بود یا ساختار آن تغییر کرده است")
+            log.warning("jobvision | هیچ شناسه‌ای از sitemap گرفته نشد")
         else:
-            log.info("jobvision | سایت‌مپ: %d شناسه اگهی", len(ids))
+            log.info("jobvision | کل شناسه‌های اگهی از sitemap: %d", len(ids))
         return ids
