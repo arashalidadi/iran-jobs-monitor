@@ -36,6 +36,7 @@
 │        2. آگهی‌های ناشناخته → Detail API → ذخیرهٔ کامل        │
 │        3. بعد از ۱۵۰ آگهی پشت‌سرهمِ شناخته → توقف (KNOWN_STOP)│
 │        4. آگهی‌های غایب از لیستِ دیده‌شده → is_active=False   │
+│        5. اگر List API 500/403/429 یا خالی → تفاضل سایت‌مپ    │
 │  └─► backfill (فقط بار اول): sitemap ۶۷هزار شناسه →            │
 │        ساخت رکورد اسکلتی؛ سپس fill_details به‌تدریج غنی می‌کند │
 └──────────────┬───────────────────────────────────────────────┘
@@ -45,11 +46,13 @@
 ┌──────────────┴───────────────────────────────────────────────┐
 │  Dashboard (Dash + Plotly، کانتینر dashboard، پورت 8050)      │
 │  هر رفرش مستقیم از DB می‌خواند ← آگهی جدید بلافاصله دیده می‌شود│
+│  نمودارها فقط از رکوردهای تکمیل‌شده (بدون placeholder «؟»)     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - **الگوی پلاگین:** هر سایت = یک کلاس `Scraper` در `app/scraper/<site>.py` + یک خط در `SCRAPERS` (رجیستری در `app/scraper/__init__.py`). افزودن سایت جدید چیزی جز این لازم ندارد.
 - **استحکام در برابر تغییر API:** همهٔ فیلدها با توابع `find_by_keys()`، `g()`، `to_str()`، `to_float()` از `base.py` با نام‌های جایگزین استخراج می‌شوند + سنگر `_clean_field` در پایپ‌لاین + کل JSON خام در ستون `raw_json` ذخیره می‌شود تا هیچ داده‌ای از دست نرود.
+- **مسیر افزایشی دوگانه:** `run_site` اول List API را می‌آزماید؛ در 500/403/429 یا پاسخ خالیِ صفحهٔ اول، خودکار به `_sitemap_incremental` (تفاضل شناسه‌های سایت‌مپ با دیتابیس) سوئیچ می‌کند — سایت‌مپ فقط ۲ درخواست gzip است و هرگز محدود نمی‌شود.
 - **قانون «بدون محاسبهٔ ذهنی»:** هر محاسبه/تحلیل با پایتون روی دیتابیس انجام شود، نه حدس.
 - **SQLite برای شروع، PostgreSQL آماده برای رشد:** `DATABASE_URL` در `.env` فقط URL را عوض کن (SQLAlchemy 2.0). SQLite با WAL هم‌زمان خواندن داشبورد + نوشتن اسچدولر را پوشش می‌دهد.
 - **بدون کش میانی:** داشبورد مستقیم از دیتابیس می‌خواند.
@@ -73,17 +76,17 @@ iran-jobs-monitor/
 ├── app/
 │   ├── database.py            # engine + WAL + sessionmaker + init_db()
 │   ├── models.py              # JobPost (۲۰+ ستون) + ScrapeRun (لاگ اجرا)
-│   ├── pipeline.py            # run_site / run_backfill / mark_stale_inactive + _clean_field
+│   ├── pipeline.py            # run_site (با fallback) / _sitemap_incremental / run_backfill / _clean_field
 │   ├── scheduler.py           # APScheduler روزانه (minute=2)
 │   ├── scraper/
 │   │   ├── base.py            # BaseScraper + g()/find_by_keys()/to_str()/to_float()/parse_salary/parse_date/html_to_text
 │   │   ├── jobvision.py       # اسکرپر JobVision (List/Detail/sitemap gzip)
 │   │   └── __init__.py        # SCRAPERS = {"jobvision": JobVisionScraper, ...}
-│   └── dashboard/app.py       # داشبورد Dash (RTL، دارک، وزیرمتن، Interval رفرش)
+│   └── dashboard/app.py       # داشبورد Dash (RTL، دارک، وزیرمتن، Interval رفرش، فیلتر _filled)
 ├── scripts/
 │   ├── init_db.py             # ساخت جداول
 │   ├── scrape_once.py         # اجرای دستی یک‌باره (--site --backfill --limit --no-details)
-│   ├── fill_details.py        # تکمیل تدریجی جزئیات رکوردهای اسکلتی (title='؟')
+│   ├── fill_details.py        # تکمیل تدریجی جزئیات رکوردهای اسکلتی (title='؟'، 404=حذف‌شده)
 │   └── import_data.py         # ایمپورت CSV/XLSXهای تحلیل قدیمی
 └── data/                      # jobs.db (حجم بالا → gitignore)
 ```
@@ -99,21 +102,22 @@ iran-jobs-monitor/
 
 - **لیست:** `POST https://candidateapi.jobvision.ir/api/v1/JobPost/List`
   payload: `{"pageSize":30,"requestedPage":1,"sortBy":0,"searchTimeRange":0,"keyword":"","searchId":null}` → `data.jobPosts[]`, `data.totalCount` (sortBy=0 = جدیدترین)
-  ⚠️ **حساس به burst** — صفحه‌بندی عمیق/تست پشت‌سرهم → پاسخ 500 یا `isSuccess:false` موقت (چند دقیقه تا ربع ساعت). با delay ۱.۵s مشکلی نیست.
+  ⚠️ **حساس به burst** — صفحه‌بندی عمیق/تست پشت‌سرهم → پاسخ 500 یا `isSuccess:false` موقت. با delay ۱.۵s مشکلی نیست؛ fallback سایت‌مپ هم پوشش می‌دهد.
 - **جزئیات:** `GET https://candidateapi.jobvision.ir/api/v1/JobPost/Detail?jobPostId={id}`
-  ساختار واقعی: `location{province{titleFa}, city{titleFa}}`، `workType.titleFa`، `seniorityLevel.titleFa`، `salary{min,max,titleFa}` (میلیون تومان)، `industry.title`، `jobCategories[].titleFa`، `activationTime.date`، `expireTime.date`، `skills[]`، `description` (HTML)، `isRemote`، `company{name|titleFa,...}`
-- **سایت‌مپ:** `GET https://jobvision.ir/sitemap.xml` (index) → فایل‌های `jobposts-1.xml.gz`, `jobposts-2.xml.gz` (**gzip**) → مجموع ~۶۷k شناسه یکتا (الگوی URL: `/jobs/{id}/{slug}`)
+  ساختار واقعی: `location{province{titleFa}, city{titleFa}}`، `workType.titleFa`، `seniorityLevel.titleFa`، `salary{min,max,titleFa}` (میلیون تومان)، `industry.title`، `jobCategories[].titleFa`، `activationTime.date`، `expireTime.date`، `skills[]`، `description` (HTML)، `isRemote`، `company{name|titleFa,...}`؛ **HTTP 404 = اگهی حذف‌شده**
+- **سایت‌مپ:** `GET https://jobvision.ir/sitemap.xml` (index) → فایل‌های `jobposts-1.xml.gz`, `jobposts-2.xml.gz` (**gzip**) → ~۶۷k+ شناسه یکتا (الگوی URL: `/jobs/{id}/{slug}`؛ هر entry سه `<loc>` دارد: اصلی + ۲ تصویر)
 - Headers مرورگر لازم است؛ بین درخواست‌ها تأخیر `SCRAPE_DELAY_SECONDS` (پیش‌فرض ۱.۵s).
 
 ## 7) وضعیت فعلی و کارهای انجام‌شده
 
-- [x] کد کامل فاز ۱ (فقط JobVision) در گیت‌هاب `main` — آخرین کامیت: bdcd941 + بروزرسانی حافظه
+- [x] کد کامل فاز ۱ (فقط JobVision) در گیت‌هاب `main` — آخرین کامیت: 15876cb
 - [x] استقرار روی سرور `/home/duna/iran-jobs-monitor` با docker compose (پورت 8050) — کانتینرهای `jobs-dashboard` و `jobs-scheduler` با محدودیت منابع (1g/0.8cpu و 512m/0.5cpu) و healthcheck
-- [x] **بک‌فیل اسکلتی کامل: ۶۷٬۰۰۳ رکورد** در `job_posts` (از سایت‌مپ، عنوان «؟») — انجام ۲۰۲۶-۱۲-۰۸
-- [x] `fill_details` در پس‌زمینه می‌چرخد و رکوردها را جدیدترین‌اول غنی می‌کند (~۲ ثانیه/رکورد ⇒ کل ~۳۷ ساعت)
-- [x] داشبورد روی `http://2.26.0.137:8050` پاسخ می‌دهد و داده را رندر می‌کند
-- [x] اسچدولر فعال و سر وقت اجرا می‌شود (۱۲:۰۲ و ۱۸:۰۲ تهران در لاگ دیده شد؛ بعدی ۲۲:۰۲)
-- [ ] پایش تا اتمام fill_details (~۳۷ ساعت)؛ سپس انتظار: روزانه ده‌ها آگهی جدید در اجراهای زمان‌بندی‌شده
+- [x] **بک‌فیل اسکلتی کامل: ۶۷٬۰۰۳ رکورد** + رشد مستمر با مکانیزم تفاضل سایت‌مپ (۲۰۲۶-۱۲-۰۸: ~۶۸.۵k)
+- [x] `fill_details` در پس‌زمینه می‌چرخد و رکوردها را جدیدترین‌اول غنی می‌کند (~۲ ثانیه/رکورد؛ پیشرفت زنده: `COUNT(title != '؟')`)
+- [x] داشبورد روی `http://2.26.0.137:8050` — نمودارها/جدول فقط از رکوردهای تکمیل‌شده + کارت KPI «اگهی با جزئیات کامل»
+- [x] اسچدولر فعال؛ **مسیر افزایشی دوگانه** تأییدشده با run 8 (+۱.۵k اگهی جدید از تفاضل سایت‌مپ)
+- [x] اگهی‌های حذف‌شده (404) به‌صورت `is_active=False` + `fillStatus='deleted'` علامت می‌خورند — هرگز فرآیند را متوقف نمی‌کنند
+- [ ] پایش تا اتمام fill_details؛ سپس انتظار: روزانه ده‌ها آگهی جدید در اجراهای زمان‌بندی‌شده
 - [ ] برقراری بکاپ روزانه دیتابیس (cron — نیاز به هماهنگی کاربر چون crontab بیرون از پوشهٔ پروژه است)
 
 **مشکلات حل‌شده در مسیر (برای مراجعهٔ آینده):**
@@ -121,7 +125,8 @@ iran-jobs-monitor/
 2. `company.name` در Detail API شیء است نه رشته → `to_str()` در base.py + سنگر `_clean_field` در پایپ‌لاین
 3. کلیدهای واقعی Detail: `location`(مفرد)، `workType`، `seniorityLevel`، `salary{min,max,titleFa}`، `activationTime/expireTime` → همه در اسکرپر پوشش داده شد
 4. عنوان «؟» placeholder توسط `_apply_detail` بازنویسی نمی‌شد → استثنای title اضافه شد
-5. List API نسبت به burst حساس است (500 می‌دهد) → پیام `isSuccess:false` به‌صورت آرام مدیریت می‌شود
+5. List API نسبت به burst حساس است (500 می‌دهد) → **مسیر جایگزین تفاضل سایت‌مپ** در `run_site` تعبیه شد
+6. نمودارهای داشبورد با ۶۳k رکورد «نامشخص» مخدوش می‌شدند → فیلتر `_filled()` و کارت KPI جدید
 
 ## 8) کارهای بعدی (Backlog به‌ترتیب)
 
@@ -138,8 +143,7 @@ iran-jobs-monitor/
 cd /home/duna/iran-jobs-monitor
 docker compose ps                    # وضعیت
 docker compose logs -f scheduler     # لاگ جمع‌آوری
-docker compose exec scheduler python -m scripts.scrape_once --site jobvision   # جمع‌آوری دستی
-docker compose exec scheduler python -m scripts.scrape_once --site jobvision --limit 50   # تست کوچک
+docker compose exec scheduler python -m scripts.scrape_once --site jobvision   # جمع‌آوری دستی (با fallback خودکار)
 docker compose exec -d scheduler sh -c 'python -m scripts.fill_details --site jobvision > /tmp/fill_details.log 2>&1'   # ادامهٔ غنی‌سازی
 docker compose exec dashboard python -c "from app.database import SessionLocal; from app.models import JobPost; s=SessionLocal(); print('jobs:', s.query(JobPost).count(), '| filled:', s.query(JobPost).filter(JobPost.title != '؟').count())"
 git pull origin main && docker compose up -d --build   # آپدیت بعد از پوش جدید
