@@ -29,6 +29,7 @@ TEXT_FIELDS = {
     "job_type", "work_mode", "experience_level", "category", "salary_text", "description",
 }
 SALARY_FIELDS = {"salary_min", "salary_max"}
+DATE_FIELDS = {"posted_at", "deadline"}
 
 
 def _clean_field(field: str, value):
@@ -60,12 +61,16 @@ def _new_job(site: str, item: dict) -> JobPost:
 
 
 def _apply_detail(job: JobPost, detail: dict):
-    """فیلدهای خالی را از جزئیات کامل پر می‌کند و JSON خام را ذخیره می‌کند."""
+    """فیلدهای خالی را از جزئیات کامل پر می‌کند و JSON خام را ذخیره می‌کند.
+
+    عنوان «؟» placeholder بک‌فیل است — باید مثل خالی رفتار شود و بازنویسی شود.
+    """
     for field in DETAIL_FIELDS:
         val = _clean_field(field, detail.get(field))
         if val in (None, "", []):
             continue
-        if getattr(job, field, None) in (None, "", []):
+        current = getattr(job, field, None)
+        if current in (None, "", []) or (field == "title" and current == "؟"):
             setattr(job, field, val)
     if detail.get("raw") is not None:
         job.raw_json = detail["raw"]

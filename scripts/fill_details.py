@@ -76,7 +76,8 @@ def run(site: str, limit: int = 0) -> dict:
                 for field, val in detail.items():
                     if field == "raw" or val in (None, "", []):
                         continue
-                    if getattr(job, field, None) in (None, "", []):
+                    current = getattr(job, field, None)
+                    if current in (None, "", []) or (field == "title" and current == "؟"):
                         setattr(job, field, val)
                 job.raw_json = detail.get("raw") or job.raw_json
                 stats["done"] += 1
