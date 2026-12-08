@@ -98,6 +98,53 @@ def parse_date(value):
         return None
 
 
+def to_str(value):
+    """تبدیل مقادیر پیچیده (dict/list) به رشتهٔ قابل ذخیره در ستون‌های متنی.
+
+    APIها گاهی به‌جای رشته یک شیء می‌دهند؛ مثل company.name = {"titleFa": ..., "titleEn": ...}
+    این تابع همهٔ حالت‌ها را به یک رشتهٔ تمیز تبدیل می‌کند تا ذخیره‌سازی هرگز نشکند.
+    """
+    if value in (None, "", []):
+        return None
+    if isinstance(value, str):
+        v = value.strip()
+        return v or None
+    if isinstance(value, dict):
+        v = (
+            value.get("titleFa")
+            or value.get("title")
+            or value.get("titleEn")
+            or value.get("name")
+            or value.get("namePersian")
+            or value.get("text")
+        )
+        return to_str(v)
+    if isinstance(value, list):
+        for item in value:
+            s = to_str(item)
+            if s:
+                return s
+        return None
+    return str(value)
+
+
+def to_float(value):
+    """تبدیل امن به float؛ در غیر این صورت None."""
+    if value in (None, "", []):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        t = value.strip().translate(FA_DIGITS)
+        m = re.search(r"[\d,]+", t)
+        if m:
+            try:
+                return float(m.group().replace(",", ""))
+            except ValueError:
+                return None
+    return None
+
+
 def html_to_text(html_str):
     """تبدیل HTML توضیحات به متن ساده."""
     if not html_str:
