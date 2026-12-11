@@ -1,6 +1,6 @@
 # PROJECT MEMORY — iran-jobs-monitor
 > **این فایل «حافظهٔ پروژه» است. هر مدل هوش مصنوعی (آنلاین یا روی سرور) قبل از هر کاری باید این فایل را بخواند تا کل کانتکست پروژه را به یاد بیاورد.**
-> آخرین به‌روزرسانی: 2026-12-08
+> آخرین به‌روزرسانی: 2026-12-11
 
 ---
 
@@ -127,15 +127,33 @@ iran-jobs-monitor/
 4. عنوان «؟» placeholder توسط `_apply_detail` بازنویسی نمی‌شد → استثنای title اضافه شد
 5. List API نسبت به burst حساس است (500 می‌دهد) → **مسیر جایگزین تفاضل سایت‌مپ** در `run_site` تعبیه شد
 6. نمودارهای داشبورد با ۶۳k رکورد «نامشخص» مخدوش می‌شدند → فیلتر `_filled()` و کارت KPI جدید
+7. **List API با payload قدیمی همیشه 500 می‌داد** (`searchTimeRange: 0`) → fallback دائمی به سایت‌مپ و «۰ اگهی جدید» برای چند روز (سایت‌مپ جدیدترین اگهی‌ها را ندارد). راه‌حل: حذف کلید `searchTimeRange` + خواندن `jobPostCount` به‌جای `totalCount` (نام فیلد عوض شده). تست‌شده: صفحه ۱ = ۳۰ اگهی، ۲۱ مورد جدید.
+8. **داشبورد با OOM کشته می‌شد** (RestartCount≈۱۹۰، خروج ۱۳۷، محدودیت ۱GB): `db.query(JobPost).all()` تمام `raw_json` (~۸KB هر رکورد × ۳۳k) و `description` را در حافظه می‌ریخت؛ کل UI داخل callback بود، پس صفحه کاملاً خالی می‌ماند (رفرش ۳۰۰ ثانیه‌ای → OOM → restart). راه‌حل: `load_only(*light_columns)`؛ حالا رندر ۶.۸ ثانیه و ۲۴۳MB/۱GB.
+9. **«database is locked»** وقتی دو نویسنده هم‌زمان (fill_details + اجرای زمان‌بندی‌شده) کار می‌کنند → کل اجرا با OperationalError ساقط می‌شد. راه‌حل: `busy_timeout=30000` + `connect_args={"timeout": 30}` در `app/database.py`.
+10. **`company_logo_url` صفر بود**: اسکرپر `company.logo` را می‌خواند ولی Detail API نامش `logoUrl` است → اصلاح هنگام استخراج کمپانی (به بک‌لاگ §8 منتقل شد).
 
 ## 8) کارهای بعدی (Backlog به‌ترتیب)
 
-1. **مانیتورینگ پایداری:** چک روزانهٔ `scrape_runs` برای خطاها؛ اگر خطای 500/429/403 دیدی `SCRAPE_DELAY_SECONDS` را بالا ببر.
-2. **فاز ۲ — Jobinja:** سایت‌مپ/دیتاسِت عمومی را پیدا کن، کلاس `JobinjaScraper` بساز، در `SCRAPERS` ثبت کن، تست `--site jobinja --limit 20`.
-3. **فاز ۳ — IranTalent** (احتمالاً نیاز به هندل‌کردن صفحات HTML دارد).
-4. **داشبورد:** صفحهٔ مقایسهٔ بین‌سایتی، نمودار مهارت‌های پرتقاضا (Top-N از skills)، فیلتر شهر/دسته.
-5. **بکاپ:** cron روی سرور: `sqlite3 data/jobs.db ".backup data/backup-$(date +%F).db"` + نگه‌داشتن ۱۴ نسخه.
-6. **اختیاری:** تبدیل به PostgreSQL وقتی مجموع آگهی‌ها > چند میلیون.
+0. **هدف کوچک — ساخت جدول دیتاست به سبک `JobVision_Jobposts_Dataset` از دیتابیس (امکان‌سنجی: بله).**
+   همان ۴۲ ستون قدیمی از `raw_json` قابل بازسازی است (سنجش روی ۳۰۰۰ رکورد آخر):
+   ۱۰۰٪ = عنوان/جنسیت/نوع همکاری Fa+En/دسته اصلی/صنعت اگهی Fa+En/ساعت کاری/ماه انتشار/اندازه شرکت Fa+En/صنعت شرکت Fa+En؛
+   ۹۹.۹٪ استان Fa+En؛ ۸۴٪ مزایا Fa+En؛ ۷۴٪ نوع مالکیت شرکت؛ ۷۳٪ نوع فعالیت شرکت؛ ۶۷٪ سال تأسیس؛
+   ۵۵.۹٪ حقوق (min/max/SalaryCanBeShown)؛ ۵۱٪ سن؛ ۳۸.۶٪ کارت پایان خدمت؛ ۱۴.۲٪ دسته‌های فرعی.
+   کلیدهای API برای استخراج: `Detail?jobPostId=` → `company{size,ownershipType,companyType,industries,establishmentYear,logoUrl,website}`،
+   `location.province/city{titleFa,titleEn}`، `workType`, `salary{min,max,titleFa}`, `workDays`, `academicRequirements`,
+   `softwareRequirements[{software{titleFa,titleEn},skill{titleFa}}]`, `languageRequirements`, `benefits[]`, `activationTime.date`.
+   کمپانی (۴ ستون استان/شهر شرکت): `GET https://candidateapi.jobvision.ir/api/v1/Company/Details?companyId={id}` → `provinceFa/En`, `cityFa/En`
+   (۵۴٬۳۷۴ شناسه در `sitemap/companies-*.xml.gz`). ⚠️ فقط `Company/Details` (جمع) وگرنه ۴۰۴.
+   دو ستون در API عمومی فعلی پیدا نشد: `RequiredRelatedExperienceInThisIndustry` و `PriorityWithLocalCandidate`
+   (سابقهٔ سال: `requiredRelatedExperienceYears` فقط در List API `properties` هست، نه Detail → باید props لیست هم ذخیره شود).
+   داده تاریخی ۳۶۴٬۸۳۸ ردیفی (۲۰۲۲–۲۰۲۴) از سایت قابل بازسازی نیست (اگهی‌ها حذف شده‌اند)؛ منبعش خودِ HF (CC BY-NC) است.
+1. **دیتاست export:** اسکریپت `scripts/build_dataset.py` → CSV/Parquet با همان ۴۲ ستون از `raw_json` (۳۳k رکورد آماده؛ بقیه با fill_details).
+2. **مانیتورینگ پایداری:** چک روزانهٔ `scrape_runs` برای خطاها؛ اگر خطای 500/429/403 دیدی `SCRAPE_DELAY_SECONDS` را بالا ببر.
+3. **فاز ۲ — Jobinja:** سایت‌مپ/دیتاسِت عمومی را پیدا کن، کلاس `JobinjaScraper` بساز، در `SCRAPERS` ثبت کن، تست `--site jobinja --limit 20`.
+4. **فاز ۳ — IranTalent** (احتمالاً نیاز به هندل‌کردن صفحات HTML دارد).
+5. **داشبورد:** صفحهٔ مقایسهٔ بین‌سایتی، نمودار مهارت‌های پرتقاضا (Top-N از skills)، فیلتر شهر/دسته.
+6. **بکاپ:** cron روی سرور: `sqlite3 data/jobs.db ".backup data/backup-$(date +%F).db"` + نگه‌داشتن ۱۴ نسخه.
+7. **اختیاری:** تبدیل به PostgreSQL وقتی مجموع آگهی‌ها > چند میلیون.
 
 ## 9) دستورهای روزمره (روی سرور)
 

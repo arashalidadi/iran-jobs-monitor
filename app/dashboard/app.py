@@ -16,6 +16,7 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.express as px
 from dash import Input, Output, dcc, dash_table, html
+from sqlalchemy.orm import load_only
 
 from app.database import SessionLocal
 from app.models import JobPost, ScrapeRun
@@ -56,9 +57,22 @@ def _to_local(series: pd.Series) -> pd.Series:
 
 
 def load_data():
-    """خواندن تازه از دیتابیس در هر رفرش."""
+    """خواندن تازه از دیتابیس در هر رفرش.
+
+    ⚠ فقط ستون‌های لازم بارگذاری می‌شوند (load_only). ستون‌های سنگین
+    (raw_json و description) هرگز خوانده نمی‌شوند؛ قبلاً db.query(JobPost).all()
+    همهٔ JSON خام را در حافظه می‌ریخت و کانتینر با محدودیت ۱GB توسط OOM کشته
+    می‌شد (RestartCount بالا و صفحهٔ خالی).
+    """
+    light_columns = (
+        JobPost.id, JobPost.site, JobPost.title, JobPost.company_name,
+        JobPost.city, JobPost.job_type, JobPost.work_mode,
+        JobPost.experience_level, JobPost.category,
+        JobPost.salary_min, JobPost.salary_max, JobPost.salary_text,
+        JobPost.url, JobPost.first_seen_at, JobPost.posted_at,
+    )
     with SessionLocal() as db:
-        posts = db.query(JobPost).all()
+        posts = db.query(JobPost).options(load_only(*light_columns)).all()
         run = db.query(ScrapeRun).order_by(ScrapeRun.started_at.desc()).first()
     if not posts:
         return pd.DataFrame(), None

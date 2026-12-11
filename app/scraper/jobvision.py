@@ -105,10 +105,12 @@ class JobVisionScraper(BaseScraper):
             "pageSize": PAGE_SIZE,
             "requestedPage": page,
             "sortBy": SORT_NEWEST,      # 0 = جدیدترین
-            "searchTimeRange": 0,       # 0 = همه زمان‌ها
             "keyword": self.keyword,
             "searchId": None,
         }
+        # توجه: کلید searchTimeRange حذف شده است — سرور جاب‌ویژن آن را با
+        # {"isSuccess":false,"statusCode":1} و HTTP 500 رد می‌کند (تست‌شده ۲۰۲۶-۱۲-۱۱)
+        # و همین باعث fallback دائمی به سایت‌مپ شده بود (سایت‌مپ اگهی‌های تازه را ندارد).
         resp = self.post_json(LIST_URL, payload)
         if isinstance(resp, dict) and resp.get("isSuccess") is False:
             # معمولا محدودیت موقت (rate-limit) — توقف آرام این اجرا؛ اجرای بعدی زمان‌بند دوباره تلاش می‌کند
@@ -116,7 +118,8 @@ class JobVisionScraper(BaseScraper):
             return [], False
         data = (resp or {}).get("data") or {}
         rows = data.get("jobPosts") or []
-        total = int(data.get("totalCount") or 0)
+        # شمارش کل: API جدید jobPostCount می‌دهد (نام قدیمی: totalCount)
+        total = int(data.get("jobPostCount") or data.get("totalCount") or 0)
         items = [self._normalize_list_item(r) for r in rows]
         items = [i for i in items if i.get("source_id") and i.get("title")]
         has_more = (page * PAGE_SIZE) < total and len(rows) > 0
