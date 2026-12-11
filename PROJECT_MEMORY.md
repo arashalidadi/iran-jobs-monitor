@@ -69,6 +69,8 @@ iran-jobs-monitor/
 ├── README.md                  # معرفی + شروع سریع
 ├── PROJECT_MEMORY.md          # همین فایل — حافظهٔ پروژه
 ├── docs/
+│   ├── PROJECT_GOALS.md       # سند اهداف نسخه ۲.۱ — مرجع اهداف؛ بخش ۷: سیاست دو خطی + مسیر سریع دانشجویی
+│   ├── STUDENT_DATASET_MAPPING.csv  # نگاشت تأییدشدهٔ ۴۳ ستون دیتاست قدیمی → دیتابیس جدید
 │   ├── PLAN.md                # نقشهٔ راه فاز ۰ تا ۵ (تا ۱۰ سایت)
 │   ├── DASHBOARD.md           # مستند کامل داشبورد (هر کارت و نمودار)
 │   ├── DEPLOY.md              # راهنمای استقرار (systemd/docker/nginx/عیب‌یابی)
@@ -117,6 +119,7 @@ iran-jobs-monitor/
 - [x] داشبورد روی `http://2.26.0.137:8050` — نمودارها/جدول فقط از رکوردهای تکمیل‌شده + کارت KPI «اگهی با جزئیات کامل»
 - [x] اسچدولر فعال؛ **مسیر افزایشی دوگانه** تأییدشده با run 8 (+۱.۵k اگهی جدید از تفاضل سایت‌مپ)
 - [x] اگهی‌های حذف‌شده (404) به‌صورت `is_active=False` + `fillStatus='deleted'` علامت می‌خورند — هرگز فرآیند را متوقف نمی‌کنند
+- [x] **دیتاست قدیمی پروژه دانشجویی شناسایی و تحلیل شد (۲۰۲۶-۱۲-۰۹):** منبع = HuggingFace `JobVision/JobVision_Jobposts_Dataset` (CSV، ۳۶۴٬۸۳۸ رکورد، دقیقاً ۴۳ ستون = ۳۰ ستون آگهی + ۱۳ ستون شرکت، بازه ۲۰۲۲-۰۳ تا ۲۰۲۴-۰۳). نگاشت کامل در `docs/STUDENT_DATASET_MAPPING.csv` — نتیجه: ۸ ستون مستقیم + ۱۶ ستون از `raw_json` + ۶ ستون مشتق (مجموع ۷۰٪ همین حالا قابل تولید) + ۱۳ ستون با غنی‌سازی شرکت‌ها. سند اهداف به نسخه ۲.۱ ارتقا یافت (بخش ۷: سیاست دو خطی — هیچ‌چیز متوقف نمی‌شود — + مسیر سریع دانشجویی با ددلاین ~۱-۲ هفته).
 - [ ] پایش تا اتمام fill_details؛ سپس انتظار: روزانه ده‌ها آگهی جدید در اجراهای زمان‌بندی‌شده
 - [ ] برقراری بکاپ روزانه دیتابیس (cron — نیاز به هماهنگی کاربر چون crontab بیرون از پوشهٔ پروژه است)
 
@@ -127,33 +130,26 @@ iran-jobs-monitor/
 4. عنوان «؟» placeholder توسط `_apply_detail` بازنویسی نمی‌شد → استثنای title اضافه شد
 5. List API نسبت به burst حساس است (500 می‌دهد) → **مسیر جایگزین تفاضل سایت‌مپ** در `run_site` تعبیه شد
 6. نمودارهای داشبورد با ۶۳k رکورد «نامشخص» مخدوش می‌شدند → فیلتر `_filled()` و کارت KPI جدید
-7. **List API با payload قدیمی همیشه 500 می‌داد** (`searchTimeRange: 0`) → fallback دائمی به سایت‌مپ و «۰ اگهی جدید» برای چند روز (سایت‌مپ جدیدترین اگهی‌ها را ندارد). راه‌حل: حذف کلید `searchTimeRange` + خواندن `jobPostCount` به‌جای `totalCount` (نام فیلد عوض شده). تست‌شده: صفحه ۱ = ۳۰ اگهی، ۲۱ مورد جدید.
-8. **داشبورد با OOM کشته می‌شد** (RestartCount≈۱۹۰، خروج ۱۳۷، محدودیت ۱GB): `db.query(JobPost).all()` تمام `raw_json` (~۸KB هر رکورد × ۳۳k) و `description` را در حافظه می‌ریخت؛ کل UI داخل callback بود، پس صفحه کاملاً خالی می‌ماند (رفرش ۳۰۰ ثانیه‌ای → OOM → restart). راه‌حل: `load_only(*light_columns)`؛ حالا رندر ۶.۸ ثانیه و ۲۴۳MB/۱GB.
-9. **«database is locked»** وقتی دو نویسنده هم‌زمان (fill_details + اجرای زمان‌بندی‌شده) کار می‌کنند → کل اجرا با OperationalError ساقط می‌شد. راه‌حل: `busy_timeout=30000` + `connect_args={"timeout": 30}` در `app/database.py`.
-10. **`company_logo_url` صفر بود**: اسکرپر `company.logo` را می‌خواند ولی Detail API نامش `logoUrl` است → اصلاح هنگام استخراج کمپانی (به بک‌لاگ §8 منتقل شد).
+7. **List API با payload قدیمی همیشه 500 می‌داد** (`searchTimeRange: 0`) → fallback دائمی به سایت‌مپ و «۰ اگهی جدید» برای چند روز (سایت‌مپ جدیدترین اگهی‌ها را ندارد). راه‌حل: حذف کلید `searchTimeRange` + خواندن `jobPostCount` به‌جای `totalCount` (نام فیلد عوض شده). تست زنده: اجرای زمان‌بندی‌شده ۲۸ صفحه / ۴۸۹ اگهی جدید با جزئیات کامل.
+8. **داشبورد با OOM کشته می‌شد** (RestartCount≈۱۹۰، exit ۱۳۷، محدودیت ۱GB): `db.query(JobPost).all()` کل `raw_json` (~۸KB × ۳۳k) و `description` را در حافظه می‌ریخت و چون تمام UI داخل callback است صفحه کاملاً خالی می‌ماند (هر ۳۰۰s رفرش → OOM → restart). راه‌حل: `load_only(*light_columns)`؛ اکنون رندر ۶.۸ ثانیه و ۲۴۳–۳۳۰MB از ۱GB.
+9. **«database is locked»** با دو نویسندهٔ هم‌زمان (fill_details + اجرای زمان‌بندی‌شده) → کل اجرا با OperationalError ساقط می‌شد. راه‌حل: `busy_timeout=30000` + `connect_args={"timeout": 30}` در `app/database.py`.
+10. **`company_logo_url` صفر بود**: اسکرپر `company.logo` را می‌خواند ولی Detail API نامش `logoUrl` است (رفع در جریان غنی‌سازی شرکت‌ها).
 
 ## 8) کارهای بعدی (Backlog به‌ترتیب)
 
-0. **هدف کوچک — ساخت جدول دیتاست به سبک `JobVision_Jobposts_Dataset` از دیتابیس (امکان‌سنجی: بله).**
-   همان ۴۲ ستون قدیمی از `raw_json` قابل بازسازی است (سنجش روی ۳۰۰۰ رکورد آخر):
-   ۱۰۰٪ = عنوان/جنسیت/نوع همکاری Fa+En/دسته اصلی/صنعت اگهی Fa+En/ساعت کاری/ماه انتشار/اندازه شرکت Fa+En/صنعت شرکت Fa+En؛
-   ۹۹.۹٪ استان Fa+En؛ ۸۴٪ مزایا Fa+En؛ ۷۴٪ نوع مالکیت شرکت؛ ۷۳٪ نوع فعالیت شرکت؛ ۶۷٪ سال تأسیس؛
-   ۵۵.۹٪ حقوق (min/max/SalaryCanBeShown)؛ ۵۱٪ سن؛ ۳۸.۶٪ کارت پایان خدمت؛ ۱۴.۲٪ دسته‌های فرعی.
-   کلیدهای API برای استخراج: `Detail?jobPostId=` → `company{size,ownershipType,companyType,industries,establishmentYear,logoUrl,website}`،
-   `location.province/city{titleFa,titleEn}`، `workType`, `salary{min,max,titleFa}`, `workDays`, `academicRequirements`,
-   `softwareRequirements[{software{titleFa,titleEn},skill{titleFa}}]`, `languageRequirements`, `benefits[]`, `activationTime.date`.
-   کمپانی (۴ ستون استان/شهر شرکت): `GET https://candidateapi.jobvision.ir/api/v1/Company/Details?companyId={id}` → `provinceFa/En`, `cityFa/En`
-   (۵۴٬۳۷۴ شناسه در `sitemap/companies-*.xml.gz`). ⚠️ فقط `Company/Details` (جمع) وگرنه ۴۰۴.
-   دو ستون در API عمومی فعلی پیدا نشد: `RequiredRelatedExperienceInThisIndustry` و `PriorityWithLocalCandidate`
-   (سابقهٔ سال: `requiredRelatedExperienceYears` فقط در List API `properties` هست، نه Detail → باید props لیست هم ذخیره شود).
-   داده تاریخی ۳۶۴٬۸۳۸ ردیفی (۲۰۲۲–۲۰۲۴) از سایت قابل بازسازی نیست (اگهی‌ها حذف شده‌اند)؛ منبعش خودِ HF (CC BY-NC) است.
-1. **دیتاست export:** اسکریپت `scripts/build_dataset.py` → CSV/Parquet با همان ۴۲ ستون از `raw_json` (۳۳k رکورد آماده؛ بقیه با fill_details).
-2. **مانیتورینگ پایداری:** چک روزانهٔ `scrape_runs` برای خطاها؛ اگر خطای 500/429/403 دیدی `SCRAPE_DELAY_SECONDS` را بالا ببر.
-3. **فاز ۲ — Jobinja:** سایت‌مپ/دیتاسِت عمومی را پیدا کن، کلاس `JobinjaScraper` بساز، در `SCRAPERS` ثبت کن، تست `--site jobinja --limit 20`.
-4. **فاز ۳ — IranTalent** (احتمالاً نیاز به هندل‌کردن صفحات HTML دارد).
-5. **داشبورد:** صفحهٔ مقایسهٔ بین‌سایتی، نمودار مهارت‌های پرتقاضا (Top-N از skills)، فیلتر شهر/دسته.
-6. **بکاپ:** cron روی سرور: `sqlite3 data/jobs.db ".backup data/backup-$(date +%F).db"` + نگه‌داشتن ۱۴ نسخه.
-7. **اختیاری:** تبدیل به PostgreSQL وقتی مجموع آگهی‌ها > چند میلیون.
+0. **مسیر سریع دانشجویی (ددلاین ~۱-۲ هفته) — طبق `docs/PROJECT_GOALS.md` §7-۲:** غنی‌سازی شرکت‌ها (کش سبک `company_cache`) + `scripts/export_student_dataset.py` + خروجی v1 با ۴۳ ستون قدیمی + گزارش پوشش؛ پایپ‌لاین فعلی در تمام مدت روشن می‌ماند (سیاست دو خطی).
+   - **بازبینی زنده ۲۰۲۶-۱۲-۱۱ — از ۱۳ ستون شرکت، ۹ ستون همین حالا در `raw_json.company` هست:** اندازه Fa+En (۱۰۰٪)، صنعت شرکت Fa+En (۱۰۰٪)، نوع مالکیت Fa+En (۷۴٪)، نوع فعالیت Fa+En (۷۳٪)، سال تأسیس (۶۷٪). پس جدول/کش شرکت‌ها فقط برای **۴ ستون** (استان/شهر شرکت) لازم است، نه ۱۳.
+   - **endpoint کمپانی (نام دقیق، تست‌شده):** `GET https://candidateapi.jobvision.ir/api/v1/Company/Details?companyId={id}` → `provinceFa/En`, `cityFa/En`, `companySize`, `companyOwnership`, `companyType`, `industries[]`, `establishmentYear`, `logoLink`, `jobPostCount`. ⚠️ فقط `Company/Details` (جمع)؛ `Company/Detail`/`Profile`/`GetCompany` همه ۴۰۴ دادند. شناسه‌ها از `sitemap/companies-1|2.xml.gz` → **۵۴٬۳۷۴** شناسه.
+   - **۳ اصلاح در نگاشت `STUDENT_DATASET_MAPPING.csv`:** (الف) `RequiredExperienceYears` در Detail همیشه `null` است؛ فقط در List API زیر `properties.requiredRelatedExperienceYears` می‌آید → باید props پاسخ لیست هم ذخیره شود. (ب) `RequiredRelatedExperienceInThisIndustry` و `PriorityWithLocalCandidate` در API عمومی فعلی (Detail/List/صفحهٔ اگهی) پیدا نشد → طبق قرارداد خالی بماند، جعل نشود. (ج) `IsRemote`/`IsInternship`/`HasDisabilitySupport` بولی‌اند، نه رشته.
+   - **شکل واقعی فیلدهای تودرتو:** `softwareRequirements = [{software:{titleFa,titleEn}, skill:{titleFa,titleEn}}]`، `languageRequirements = [{language:{...}, skill:{...}}]`، `academicRequirements` → استخراج‌گر باید همین شکل را بخواند (نه `titleFa` سطح اول) وگرنه ۰٪ می‌دهد.
+   - **پرشدگی سنجیده‌شده روی ۳۰۰۰ رکورد آخر (بدون اسکرپ مجدد):** ۱۰۰٪ = عنوان/جنسیت/نوع همکاری Fa+En/دستهٔ اصلی/صنعت Fa+En/ساعات کاری/ماه انتشار؛ ۹۹.۹٪ استان Fa+En؛ ۸۴٪ مزایا Fa+En؛ ۵۵.۹٪ حقوق؛ ~۵۰٪ سن؛ ۳۸.۶٪ پایان خدمت؛ ۱۴.۲٪ دسته‌های فرعی.
+   - **دادهٔ قدیمی بازتولیدشدنی نیست:** ۳۶۴٬۸۳۸ ردیف ۲۰۲۲–۲۰۲۴ از سایت حذف شده‌اند؛ فقط «همان ستون‌ها» از دادهٔ تازه ساخته می‌شود.فایل قدیمی روی دیسک هست: `/home/duna/Downloads/dataAnalysis/jobvision-labor-market/data/JobVision_Jobposts_Dataset.csv` (تأیید: دقیقاً ۳۶۴٬۸۳۸ ردیف).
+1. **مانیتورینگ پایداری:** چک روزانهٔ `scrape_runs` برای خطاها؛ اگر خطای 500/429/403 دیدی `SCRAPE_DELAY_SECONDS` را بالا ببر.
+2. **فاز ۲ — Jobinja:** سایت‌مپ/دیتاسِت عمومی را پیدا کن، کلاس `JobinjaScraper` بساز، در `SCRAPERS` ثبت کن، تست `--site jobinja --limit 20`.
+3. **فاز ۳ — IranTalent** (احتمالاً نیاز به هندل‌کردن صفحات HTML دارد).
+4. **داشبورد:** صفحهٔ مقایسهٔ بین‌سایتی، نمودار مهارت‌های پرتقاضا (Top-N از skills)، فیلتر شهر/دسته.
+5. **بکاپ:** cron روی سرور: `sqlite3 data/jobs.db ".backup data/backup-$(date +%F).db"` + نگه‌داشتن ۱۴ نسخه.
+6. **اختیاری:** تبدیل به PostgreSQL وقتی مجموع آگهی‌ها > چند میلیون.
 
 ## 9) دستورهای روزمره (روی سرور)
 

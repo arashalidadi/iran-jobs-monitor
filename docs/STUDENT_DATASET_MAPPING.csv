@@ -1,0 +1,44 @@
+ردیف,ستون دیتاست قدیمی,گروه,وضعیت تأمین,منبع در دیتابیس جدید,توضیح
+1,RowNumber,عمومی,مشتق‌سازی خودکار,—,شماره ردیف خروجی؛ هنگام تولید CSV ساخته می‌شود
+2,Jobpost_RawTitle,آگهی,مستقیم در دیتابیس فعلی,job_posts.title,عنوان خام آگهی
+3,Jobpost_PreferredGender,آگهی,از raw_json استخراج‌شدنی,raw_json (جنسیت مجاز),نیاز به استخراج‌گر ساده
+4,Jobpost_ProvinceFa,آگهی,مستقیم در دیتابیس فعلی,job_posts.province,استان محل پروژه
+5,Jobpost_ProvinceEn,آگهی,مشتق‌سازی خودکار,نگاشت استان→EN,جدول نگاشت استاندارد استان‌ها
+6,Jobpost_WorkTypeFa,آگهی,مستقیم در دیتابیس فعلی,job_posts.job_type,نوع همکاری
+7,Jobpost_WorkTypeEn,آگهی,مشتق‌سازی خودکار,نگاشت نوع همکاری→EN,ترجمه استاندارد
+8,Jobpost_SalaryCanBeShown,آگهی,از raw_json استخراج‌شدنی,raw_json (salary),وضعیت نمایش حقوق
+9,Jobpost_MinSalary,آگهی,مستقیم در دیتابیس فعلی,job_posts.salary_min,فقط ۳۳.۱٪ آگهی‌ها حقوق اعلام کرده‌اند
+10,Jobpost_MaxSalary,آگهی,مستقیم در دیتابیس فعلی,job_posts.salary_max,—
+11,Jobpost_MainJobCategory,آگهی,مستقیم در دیتابیس فعلی,job_posts.category,دسته اصلی شغلی
+12,Jobpost_SecondaryJobCategories,آگهی,از raw_json استخراج‌شدنی,raw_json (jobCategories),لیست دسته‌های ثانویه
+13,Jobpost_IndustryFa,آگهی,از raw_json استخراج‌شدنی,raw_json (industry),صنعت آگهی
+14,Jobpost_IndustryEn,آگهی,مشتق‌سازی خودکار,نگاشت صنعت→EN,ترجمه استاندارد
+15,Jobpost_RequiredExperienceYears,آگهی,از raw_json استخراج‌شدنی,raw_json (تجربه),سال‌های تجربه عددی
+16,Jobpost_RequiredRelatedExperienceInThisIndustry,آگهی,از raw_json استخراج‌شدنی,raw_json,تجربه مرتبط در همان صنعت
+17,Jobpost_CompanyWorkTimesDescription,آگهی,از raw_json استخراج‌شدنی,raw_json (ساعات کاری),شرح ساعات کاری
+18,Jobpost_LanguageSkills,آگهی,از raw_json استخراج‌شدنی,raw_json (زبان‌ها),JSON: زبان + سطح
+19,Jobpost_SoftwareSkills,آگهی,مستقیم در دیتابیس فعلی,job_posts.skills (+سطح در raw_json),مهارت‌های نرم‌افزاری
+20,Jobpost_AcademicFields,آگهی,از raw_json استخراج‌شدنی,raw_json (رشته/مدرک),JSON: FieldType + DegreeLevel
+21,Jobpost_BenefitFa,آگهی,از raw_json استخراج‌شدنی,raw_json (مزایا),مزایای فارسی
+22,Jobpost_BenefitEn,آگهی,مشتق‌سازی خودکار,ترجمه مزایا→EN,—
+23,Jobpost_HasDisabilitySupport,آگهی,از raw_json استخراج‌شدنی,raw_json,پشتیبانی معلولیت
+24,Jobpost_RequiredMinAge,آگهی,از raw_json استخراج‌شدنی,raw_json,حداقل سن
+25,Jobpost_RequiredMaxAge,آگهی,از raw_json استخراج‌شدنی,raw_json,حداکثر سن
+26,Jobpost_RequiredMilitaryServiceCard,آگهی,از raw_json استخراج‌شدنی,raw_json,کارتهای پایان خدمت
+27,Jobpost_IsRemote,آگهی,مستقیم در دیتابیس فعلی,job_posts.work_mode = دورکار,—
+28,Jobpost_IsInternship,آگهی,از raw_json استخراج‌شدنی,raw_json (cooperationTypes),کارآموزی
+29,Jobpost_PriorityWithLocalCandidate,آگهی,از raw_json استخراج‌شدنی,raw_json,اولویت نیروی محلی
+30,Jobpost_ActivationTime_YEAR_MONTH,آگهی,مشتق‌سازی خودکار,posted_at → YYYY-MM,زمان فعال‌سازی
+31,Company_AgeFromEstablishmentYear,شرکت,نیازمند جدول شرکت‌ها,companies (سال تأسیس),سن شرکت
+32,Company_ProvinceFa,شرکت,نیازمند جدول شرکت‌ها,companies.province,—
+33,Company_ProvinceEn,شرکت,نیازمند جدول شرکت‌ها,مشتق از فارسی,—
+34,Company_CityFa,شرکت,نیازمند جدول شرکت‌ها,companies.city,—
+35,Company_CityEn,شرکت,نیازمند جدول شرکت‌ها,مشتق از فارسی,—
+36,Comany_CompanyOwnershipTypesFa,شرکت,نیازمند جدول شرکت‌ها,companies.ownership_type,غلط املایی دیتاست قدیمی: Comany — حفظ شود
+37,Comany_CompanyOwnershipTypesEn,شرکت,نیازمند جدول شرکت‌ها,مشتق,همان غلط املایی قدیمی
+38,Company_SizeFa,شرکت,نیازمند جدول شرکت‌ها,companies.size,اندازه شرکت
+39,Company_SizeEn,شرکت,نیازمند جدول شرکت‌ها,مشتق,—
+40,Company_ActivityTypeFa,شرکت,نیازمند جدول شرکت‌ها,companies.activity_type,—
+41,Company_ActivityTypeEn,شرکت,نیازمند جدول شرکت‌ها,مشتق,—
+42,Company_IndustryFa,شرکت,نیازمند جدول شرکت‌ها,companies.industry,صنعت شرکت
+43,Company_IndustryEn,شرکت,نیازمند جدول شرکت‌ها,مشتق,—
