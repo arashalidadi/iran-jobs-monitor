@@ -1,39 +1,73 @@
-# تحلیل منبع: Quera Jobs
+# تحلیل منبع: Quera Jobs (کوئرا — مغناطیس)
 
-**دامنه اولیه از brief مدیر:** `quera.org`
-**وضعیت:** نیازمند بررسی مستقل؛ هیچ API، endpoint یا روش crawl در این سند ادعا/حدس نشده است.
-**نتیجه فعلی:** هنوز ارزیابی نشده؛ پشتیبانی فنی وجود ندارد تا listing و detail با شواهد و تست معتبر شوند.
+**دامنه canonical:** `https://quera.org` | سطح شغلی: `https://quera.org/magnet/jobs`
+**آخرین مشاهده:** ۲۰۲۶-۱۲-۲۱ UTC | **نتیجه:** **Conditional** — ساختار داده بسیار خوب (`JobPosting` با مهارت‌ها و `validThrough`)، اما سیاست داده روشن نیست و سطح شغلی روی جامعهٔ فنی متمرکز است.
 
-## اطلاعات هویت و سیاست
-- دامنه canonical، برند حقوقی، کشور/مالک: نامشخص — از منبع رسمی تأیید شود.
-- Terms of Service، robots.txt، privacy/data policy: بررسی نشده.
-- مجوز جمع‌آوری و استفاده/ذخیره تجاری: بررسی نشده؛ robots به‌تنهایی مجوز محسوب نمی‌شود.
-- مسیرهای عمومی/نیازمند ورود، CAPTCHA یا کنترل دسترسی: بررسی نشده؛ هیچ کنترلی نباید دور زده شود.
+## A. هویت
+- صفحهٔ اصلی: HTTP 200، `lang="fa"`، عنوان «جامعه توسعه‌دهندگان ایران | Quera»، canonical `https://quera.org/`؛ JSON-LD `Organization`, `WebSite` [OBSERVED].
+- سطح شغلی: `https://quera.org/magnet/jobs` — HTTP 200، عنوان «استخدام برنامه نویس | آگهی‌های استخدام برنامه نویس دی ۱۴۰۵ | Quera»، canonical `https://quera.org/magnet/jobs`، `FAQPage` در JSON-LD [OBSERVED].
+- Detail: `https://quera.org/magnet/jobs/<short-id>` (نمونهٔ ID پنج‌کاراکتری مثل `dk6w6`)، عنوان صفحه شامل «Agile Project Manager & IT Sales در شرکت …» [OBSERVED].
 
-## قابلیت‌های فنی — همه نیازمند شواهد
-| حوزه | وضعیت | مدرک مورد نیاز |
-|---|---|---|
-| Listing و فیلترها | نامشخص | صفحه/endpoint عمومی، پاسخ sanitized، زمان مشاهده |
-| جزئیات آگهی | نامشخص | نمونه کامل sanitized و mapping فیلد |
-| شناسه و URL canonical | نامشخص | بررسی پایداری شناسه و الگوی repost |
-| Pagination/sorting | نامشخص | پاسخ صفحات متوالی/روش cursor |
-| اطلاعات شرکت و پروفایل | نامشخص | ساختار عمومی و شناسه‌های بومی |
-| تاریخچه و lifecycle | نامشخص | تاریخ انتشار/انقضا/ویرایش/حذف و شواهد |
-| Sitemap/API/JSON-LD | نامشخص | منابع رسمی/عمومی و نمونه قابل استناد |
-| محدودیت نرخ/دسترسی | نامشخص | سیاست رسمی و آزمون مجاز با نرخ پایین |
+## B. سیاست و دسترسی
+### robots.txt (`https://quera.org/robots.txt`, 2026-12-21، ۲۰۰ بایت)
+- `Disallow: /dashboard/`, `/billing/`, `/accounts/`, `/employer/`, `/course/`, `/r/`, `/college/campaign/`؛ `Sitemap: https://quera.org/sitemap.xml` [OBSERVED].
+- مسیرهای `/magnet/jobs` و `/magnet/jobs/<id>` در robots بلاک نشده‌اند [OBSERVED].
+- sitemap اصلی شامل `sitemap_careers.xml` است (اشاره در محتوا) [OBSERVED].
 
-## ماتریس پوشش داده
-تا دریافت نمونه واقعی از منبع، فیلدها از قبیل حقوق، ارز/بازه، محل، نوع همکاری، ارشدیت، سابقه، تحصیلات، مهارت، توضیحات، مسئولیت‌ها، مزایا، تاریخ‌ها، شرکت و metadata بومی همگی **نامشخص** هستند. هیچ مقدار یا coverage از روی نام سایت استنتاج نمی‌شود.
+### شرایط استفاده (`https://quera.org/terms`, 2026-12-21)
+- صفحه HTTP 200 (۲۷٬۴۱۰ بایت)؛ متن بدنهٔ قابل استخراج ~۱٬۸۲۰ کاراکتر و عمدتاً دربارهٔ قوانین مسابقات/پلتفرم است [OBSERVED].
+- جست‌وجوی کلیدواژه‌های `ربات`, `اسکریپت`, `استخراج`, `خزنده`, `bot`, `crawl`, `scrap`, `کپی`, `تجاری` در متن بدنه **هیچ نتیجه‌ای نداشت** → بند داده/استخراج: `[UNKNOWN]` [OBSERVED: عدم یافتن].
 
-## ارزیابی و تصمیم
-- ارزش بالقوه: باید با تعداد و کیفیت آگهی‌ها، یکتایی داده و هم‌پوشانی با سایر منابع سنجیده شود.
-- ریسک حقوقی/فنی: نامشخص تا بررسی شرایط استفاده و روش دسترسی.
-- تصمیم Go / Conditional / No-go: معلق.
-- شرط ورود به پیاده‌سازی: مستند منبع، policy review، fixtureهای sanitized، استخراج listing/detail اثبات‌شده، ماتریس پوشش و آزمون نرخ پایین.
+## C. سطوح عمومی
+| سطح | آدرس | وضعیت | برچسب |
+|---|---|---|---|
+| Listing | `/magnet/jobs` | 200؛ کارت‌های آگهی در HTML سرور (۳۲ لینک `/magnet/`)، عنوان «استخدام برنامه نویس» (دستهٔ پیش‌فرض) | [OBSERVED] |
+| Detail | `/magnet/jobs/<short-id>` | 200؛ ۲۸۶٬۴۷۵ بایت؛ JSON-LD `JobPosting` + `PostalAddress` + `Place` | [OBSERVED] |
+| Sitemap | `/sitemap.xml` (۵۲۹ بایت) شامل نقشهٔ careers | 200 | [OBSERVED] |
+| JSON-LD در Detail | `JobPosting` (۲۸۶KB صفحه) | 200 | [OBSERVED] |
 
-## روال بعدی
-1. بررسی دستی منبع رسمی و سیاست‌ها؛ ثبت URL و تاریخ بررسی.
-2. شناسایی فقط مسیرهای عمومی و مجاز، بدون دور زدن کنترل‌ها.
-3. تهیه نمونه fixture بدون داده حساس/شخصی غیرضروری.
-4. تکمیل ماتریس فیلد، تست parser و benchmark محدود.
-5. تصمیم مستقل درباره اولویت و پشتیبانی؛ یک منبع ناموفق نباید بقیه pipeline را متوقف کند.
+### کلیدهای `JobPosting` مشاهده‌شده
+`title`, `description`, `datePosted` (رشتهٔ تاریخ کوتاه), `validThrough`, `employmentType`, `applicantLocationRequirements`, `hiringOrganization{name,sameAs,logo,description}`, `jobLocation{address{addressCountry,addressLocality}}`, `image`, `url`, `experienceRequirements`, `occupationalCategory`, `industry` (عدد), `skills[]`, `jobBenefits[]` [OBSERVED].
+فیکسچر: `fixtures/quera_ld.json`.
+
+## D. رفتار
+- شناسهٔ پایدار: `<short-id>` پنج‌کاراکتری در URL (نمونه: `dk6w6`) [OBSERVED].
+- صفحه‌بندی: در listing لینک صفحه‌بندی وجود دارد (تأیید الگو نشد) [INFERRED].
+- حجم: تعداد کل آگهی‌ها در این فاز اندازه‌گیری نشد [UNKNOWN]؛ ماهیت جامعه فنی نشان می‌دهد پوشش «فنی/استارتاپی» است نه کل بازار [INFERRED].
+- تاریخ انقضا: `validThrough` در JSON-LD موجود است [OBSERVED].
+- ترتیب/آرشیو/نرخ تغییر: [UNKNOWN].
+
+## E. ماتریس پوشش داده
+| حوزه | منبع | برچسب | fixture |
+|---|---|---|---|
+| عنوان | `JobPosting.title` | [OBSERVED] | ✓ |
+| شرح | `JobPosting.description` | [OBSERVED] | ✓ |
+| تاریخ انتشار | `datePosted` | [OBSERVED] | ✓ |
+| مهلت/انقضا | `validThrough` | [OBSERVED] | ✓ |
+| نوع همکاری | `employmentType` | [OBSERVED] | ✓ |
+| شرکت | `hiringOrganization{name,sameAs,logo,description}` | [OBSERVED] | ✓ |
+| مکان | `jobLocation.address{addressCountry,addressLocality}` | [OBSERVED] | ✓ |
+| حقوق | — | [UNKNOWN] (در فهرست کلیدها نبود) | — |
+| مهارت‌ها | `skills[]` | [OBSERVED] | ✓ |
+| مزایا | `jobBenefits[]` | [OBSERVED] | ✓ |
+| سابقه | `experienceRequirements` | [OBSERVED] | ✓ |
+| دستهٔ شغلی | `occupationalCategory`, `industry` (عدد) | [OBSERVED] | ✓ |
+| دورکاری/محدودیت مکان | `applicantLocationRequirements` | [OBSERVED] | ✓ |
+| URL | `url` | [OBSERVED] | ✓ |
+| تحصیلات/زبان/جنسیت | — | [UNKNOWN] | — |
+
+## F. سیاست جمع‌آوری پیشنهادی (در صورت تأیید)
+- کشف از sitemap careers + listing `/magnet/jobs` (نرخ ≤ ۱ درخواست/۲ ثانیه).
+- استخراج JSON-LD؛ مکمل HTML برای فیلدهای غایب.
+- احترام به مسیرهای بلاک‌شدهٔ robots (`/employer/`, `/accounts/`, …).
+
+## G. تصمیم، ریسک، هزینه
+- مزیت [OBSERVED]: `JobPosting` با `skills`/`jobBenefits`/`validThrough` — کیفیت بالا برای آگهی‌های فنی.
+- کاستی [INFERRED]: پوشش محدود به حوزهٔ فنی/کامیونیتی کوئرا؛ حقوق در JSON-LD نبود.
+- سیاست [UNKNOWN]: شرایط استفادهٔ بررسی‌شده بند داده‌ای صریح نداشت.
+- هزینهٔ مهندسی: کم (JSON-LD).
+- تصمیم: **Conditional**.
+
+## پرسش‌های باز
+1. سیاست داده کوئرا برای آگهی‌های مغناطیس چیست؟ آیا سند جدا دارد؟
+2. آیا برداشت آگهی‌های فنی برای هدف محصول کافی است یا پوشش کل بازار لازم است؟

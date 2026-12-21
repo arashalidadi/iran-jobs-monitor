@@ -1,39 +1,72 @@
-# تحلیل منبع: IranTalent
+# تحلیل منبع: IranTalent (ایران تلنت)
 
-**دامنه اولیه از brief مدیر:** `irantalent.com`
-**وضعیت:** نیازمند بررسی مستقل؛ هیچ API، endpoint یا روش crawl در این سند ادعا/حدس نشده است.
-**نتیجه فعلی:** هنوز ارزیابی نشده؛ پشتیبانی فنی وجود ندارد تا listing و detail با شواهد و تست معتبر شوند.
+**دامنه canonical:** `https://www.irantalent.com` (پیش‌فرض EN؛ نسخهٔ FA زیر `/fa/`)
+**آخرین مشاهده:** ۲۰۲۶-۱۲-۲۱ UTC | **پشتیبانی کد:** `app/scraper/irantalent.py` [REPO]
+**نتیجه:** **Conditional با گرایش به No-go** — بند صریح «شخصی و غیرتجاری» در شرایط استفاده.
 
-## اطلاعات هویت و سیاست
-- دامنه canonical، برند حقوقی، کشور/مالک: نامشخص — از منبع رسمی تأیید شود.
-- Terms of Service، robots.txt، privacy/data policy: بررسی نشده.
-- مجوز جمع‌آوری و استفاده/ذخیره تجاری: بررسی نشده؛ robots به‌تنهایی مجوز محسوب نمی‌شود.
-- مسیرهای عمومی/نیازمند ورود، CAPTCHA یا کنترل دسترسی: بررسی نشده؛ هیچ کنترلی نباید دور زده شود.
+## A. هویت
+- صفحهٔ اصلی: HTTP 200، ۴۰۰٬۰۰۰ بایت (سقف خواندن ما)، `lang="en"`, canonical `https://www.irantalent.com/`، عنوان شامل «IranTalent | Jobs in Iran» [OBSERVED].
+- صفحهٔ اصلی ۴۷ لینک آگهی و `/en/jobs` ۳۲ لینک آگهی در HTML سرور داشت [OBSERVED] (شمارش لینک صفحه، نه کل آگهی‌های سایت).
+- شرکت‌ها: `/en/company/<slug>` [OBSERVED]؛ نسخهٔ فارسی `/fa/...` و sitemap مستقل [OBSERVED].
 
-## قابلیت‌های فنی — همه نیازمند شواهد
-| حوزه | وضعیت | مدرک مورد نیاز |
-|---|---|---|
-| Listing و فیلترها | نامشخص | صفحه/endpoint عمومی، پاسخ sanitized، زمان مشاهده |
-| جزئیات آگهی | نامشخص | نمونه کامل sanitized و mapping فیلد |
-| شناسه و URL canonical | نامشخص | بررسی پایداری شناسه و الگوی repost |
-| Pagination/sorting | نامشخص | پاسخ صفحات متوالی/روش cursor |
-| اطلاعات شرکت و پروفایل | نامشخص | ساختار عمومی و شناسه‌های بومی |
-| تاریخچه و lifecycle | نامشخص | تاریخ انتشار/انقضا/ویرایش/حذف و شواهد |
-| Sitemap/API/JSON-LD | نامشخص | منابع رسمی/عمومی و نمونه قابل استناد |
-| محدودیت نرخ/دسترسی | نامشخص | سیاست رسمی و آزمون مجاز با نرخ پایین |
+## B. سیاست و دسترسی
+### robots.txt (`https://www.irantalent.com/robots.txt`, 2026-12-21)
+- گروه‌های خاص `LinkedInBot`, `TelegramBot`, `WhatsAppBot`: allow کردن `/result` و `/en/result` [OBSERVED].
+- گروه `*`: `Disallow: /admin-panel/`, `*?*`, `*utm_*`, `*//*`, `*result`, `*jobs-search*`, `/*?keyword=`, `/*job-fair*`؛ Sitemap: `/sitemap.xml` و `/blog/sitemap.xml` [OBSERVED].
+- **پیامد:** هر URL دارای query (صفحه‌بندی، فیلتر) تحت robots ممنوع است؛ در این فاز هیچ URL دارای query درخواست نشد.
 
-## ماتریس پوشش داده
-تا دریافت نمونه واقعی از منبع، فیلدها از قبیل حقوق، ارز/بازه، محل، نوع همکاری، ارشدیت، سابقه، تحصیلات، مهارت، توضیحات، مسئولیت‌ها، مزایا، تاریخ‌ها، شرکت و metadata بومی همگی **نامشخص** هستند. هیچ مقدار یا coverage از روی نام سایت استنتاج نمی‌شود.
+### شرایط استفاده (`https://www.irantalent.com/en/terms-and-conditions`, 2026-12-21)
+- سرویس «شخصی و غیرتجاری» توصیف شده و صریحاً گفته شده کاربران مجاز نیستند محتوای سایت را تغییر دهند، کپی کنند، توزیع کنند، منتقل کنند، نمایش دهند، اجرا کنند، بازتولید کنند یا منتشر کنند، مگر موارد صریحاً ذکرشده [DOC].
+- مجوز کارفرما (ارسال آگهی و دسترسی به بانک رزومه) محدود به فرآیند استخدام است [DOC].
+- حریم خصوصی: `https://www.irantalent.com/en/privacy-and-policy` (200) [OBSERVED].
 
-## ارزیابی و تصمیم
-- ارزش بالقوه: باید با تعداد و کیفیت آگهی‌ها، یکتایی داده و هم‌پوشانی با سایر منابع سنجیده شود.
-- ریسک حقوقی/فنی: نامشخص تا بررسی شرایط استفاده و روش دسترسی.
-- تصمیم Go / Conditional / No-go: معلق.
-- شرط ورود به پیاده‌سازی: مستند منبع، policy review، fixtureهای sanitized، استخراج listing/detail اثبات‌شده، ماتریس پوشش و آزمون نرخ پایین.
+## C. سطوح عمومی
+| سطح | آدرس | وضعیت | برچسب |
+|---|---|---|---|
+| Listing | `/en/jobs` | 200؛ کارت آگهی در HTML سرور هست | [OBSERVED] |
+| Detail | `/en/job/<slug>/<numeric-id>` (نمونه: `/en/job/horeca-sales-manager/189791`) | 200 | [OBSERVED] |
+| Sitemap | `/sitemap.xml` → `/fa/sitemap.xml`, `/fa/job-filter/sitemap.xml`, `/fa/company/sitemap.xml` + معادل‌های `/en/...` | 200 | [OBSERVED] |
+| JSON-LD | `JobPosting` در Detail | 200 | [OBSERVED] |
+| فیلتر/جست‌وجو با query | `/jobs-search`, `?keyword=`, `?page=` | ممنوع در robots → تست نشد | [OBSERVED robots] |
 
-## روال بعدی
-1. بررسی دستی منبع رسمی و سیاست‌ها؛ ثبت URL و تاریخ بررسی.
-2. شناسایی فقط مسیرهای عمومی و مجاز، بدون دور زدن کنترل‌ها.
-3. تهیه نمونه fixture بدون داده حساس/شخصی غیرضروری.
-4. تکمیل ماتریس فیلد، تست parser و benchmark محدود.
-5. تصمیم مستقل درباره اولویت و پشتیبانی؛ یک منبع ناموفق نباید بقیه pipeline را متوقف کند.
+### فیلدهای `JobPosting` مشاهده‌شده
+`@context, @type, title, description, identifier{name,value}, datePosted, employmentType, hiringOrganization{name,sameAs,logo}, jobLocation{@type, address{@type,streetAddress,addressLocality,addressRegion,postalCode,addressCountry}}, baseSalary{}`
+- `baseSalary` در نمونه **آبجکت خالی** بود (حقوق افشا نشده) [OBSERVED].
+- `employmentType` متن (نمونه: Full-time) [OBSERVED]؛ `datePosted` تاریخ ISO [OBSERVED].
+- فیکسچر: `fixtures/irantalent_ld.json`.
+
+## D. رفتار
+- شناسهٔ پایدار: عدد انتهایی URL (نمونه: 189791) [OBSERVED].
+- صفحه‌بندی: از آنجا که `?page=` تحت `Disallow: *?*` است، تست نشد [UNKNOWN]؛ مسیر کشف بعدی sitemap است.
+- ترتیب/آرشیو/نرخ تغییر: [UNKNOWN].
+
+## E. ماتریس پوشش داده
+| حوزه | مسیر | هدف | نوع | nullable | برچسب | fixture |
+|---|---|---|---|---|---|---|
+| عنوان | `JobPosting.title` | `job.title` | str, en | no | [OBSERVED] | ✓ |
+| شناسه | `identifier.value` + URL | `job.source_external_id` | str/int | no | [OBSERVED] | ✓ |
+| شرح | `description` | `job.description_html` | html | no | [OBSERVED] | ✓ |
+| تاریخ انتشار | `datePosted` | `job.first_published_at` | date | yes | [OBSERVED] | ✓ |
+| نوع همکاری | `employmentType` | `employment_type` | str | yes | [OBSERVED] | ✓ |
+| شرکت | `hiringOrganization{name,sameAs,logo}` | `company` | obj | بعضی فیلدها | [OBSERVED] | ✓ |
+| مکان | `jobLocation.address{...}` | `location` | obj; en | بعضی فیلدها | [OBSERVED] | ✓ |
+| حقوق | `baseSalary` | `compensation` | obj (خالی) | بله | [OBSERVED: خالی] | ✓ |
+| دسته‌بندی/صنعت | — | `category` | — | — | [UNKNOWN] | — |
+| مهارت/سابقه/تحصیلات/مزایا | — | — | — | — | [UNKNOWN] | — |
+| مهلت/انقضا (`validThrough`) | — | `expires_at` | — | — | [UNKNOWN — در نمونه نبود] | — |
+
+JSON-LD فقیرتر از JobVision است؛ بخشی از فیلدها احتمالاً در HTML بدون ساختار است [INFERRED].
+
+## F. سیاست جمع‌آوری پیشنهادی (فقط در صورت مجوز)
+کشف از sitemap (`/en/sitemap.xml`, `/fa/sitemap.xml`)؛ پرهیز کامل از URLهای query؛ نرخ ≤ ۱ درخواست/۳ ثانیه؛ استخراج JSON-LD + تکمیل HTML. در نبود مجوز: هیچ جمع‌آوری تجاری.
+
+## G. تصمیم، ریسک، هزینه
+**Conditional (گرایش No-go):**
+- مزیت [OBSERVED]: `JobPosting` JSON-LD، sitemap تفکیک‌شده fa/en برای آگهی و شرکت، URLهای خوانای slug+id، کارت آگهی در HTML سرور.
+- مانع [DOC]: شرایط استفاده صریحاً غیرتجاری + منع کپی/توزیع/بازتولید.
+- مانع فنی [OBSERVED]: `Disallow: *?*` → صفحه‌بندی/فیلتر با query ممنوع.
+- هزینهٔ مهندسی: متوسط؛ فیلدهای کلیدی (حقوق، دسته، مهارت) در JSON-LD نیست.
+
+## پرسش‌های باز
+1. آیا مجوز کتبی/توافق با ایران تلنت وجود دارد؟ بدون آن توصیهٔ من توقف جمع‌آوری است.
+2. هدف پوشش: کل بازار یا فقط آگهی‌های انگلیسی/شرکت‌های بین‌المللی؟

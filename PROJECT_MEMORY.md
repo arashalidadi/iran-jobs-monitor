@@ -1,6 +1,6 @@
 # PROJECT MEMORY — iran-jobs-monitor
 > **این فایل «حافظهٔ پروژه» است. هر مدل هوش مصنوعی (آنلاین یا روی سرور) قبل از هر کاری باید این فایل را بخواند تا کل کانتکست پروژه را به یاد بیاورد.**
-> آخرین به‌روزرسانی: 2026-12-11
+> آخرین به‌روزرسانی: 2026-12-21
 
 ---
 
@@ -176,3 +176,17 @@ git pull origin main && docker compose up -d --build   # آپدیت بعد از 
 - منابع را محدود کن: در compose حافظه/CPU محدود شده؛ عمداً تک‌فرآیندی سبک اجرا می‌کنیم.
 - اگر فایروال سرور پورت 8050 را نمی‌بندد، از nginx موجود روی سرور برای proxy استفاده کن (در `docs/DEPLOY.md`).
 - فایروال/پورت 8050 از بیرون: اگر کاربر نتوانست باز کند، از طریق پنل میزبان/فایروال سرور باز شود یا nginx proxy تنظیم گردد.
+
+## 12) Phase 2 — تحلیل منابع (۲۰۲۶-۱۲-۲۱) و قانون محیط ایزوله
+
+**سیاست محیط (سند مرجع: `docs/AGENT_PHASE2_SERVER_POLICY_FA.md`):**
+- مسیر توسعهٔ agent: `/home/duna/iran-jobs-monitor-dev` روی شاخهٔ `arena/c7ff8990-iran-jobs-monitor`. مسیر production (`/home/duna/iran-jobs-monitor`, `main`) فقط‌خواندنی است — هیچ stop/restart/build/recreate/pull/deploy و هیچ دست‌زدن به کانتینرها/پورت 8050/داده/تنظیمات آن.
+- ثبت‌شده در `docs/PHASE2_ISOLATION_AUDIT_FA.md`: در زمان بررسی، `docker-compose.yml` توسعه همان نام کانتینر (`jobs-dashboard`, `jobs-scheduler`) و پورت 8050 را دارد → تصادم با production. بنابراین **stack توسعه اجرا نشد**؛ تا ساخت Compose جدا (نام/پروژهٔ مجزا، `127.0.0.1:8051`، بدون scheduler) اجرای هر docker در dev ممنوع است. scheduler/crawler در dev اجرا نشد.
+- `docs/AGENT_RUNBOOK.md` با یک بلوک اولویت‌دار به‌روز شد تا دستورهای مبتنی بر `/home/duna/iran-jobs-monitor` را فقط برای عملیات تولیدی با تأیید مدیر معتبر بداند.
+
+**نتیجهٔ تحلیل ۱۰ منبع (تفصیل در `docs/SITES/*.md`, لاگ خام در `docs/SITES/OBSERVATION_LOG.md`, فیکسچرها در `docs/SITES/fixtures/`):**
+- جدول تصمیم در `docs/SITES/README.md` § «نتیجهٔ ارزیابی ۱۰ منبع» ثبت شد؛ خلاصه: JobVision/Karboom/Quera/IranTalent/IranEstekhdam/E-estekhdam/Daneshkar/Divar/Sheypoor → **Conditional**؛ Jobinja → **No-go (دیوار ضدبات ArvanCloud)**.
+- دو مانع سیاستی که ادامهٔ جمع‌آوری JobVision را مشروط به تصمیم مدیر می‌کند: (۱) بند Terms دربارهٔ استخراج برنام‌خوان/تجاری بدون مجوز کتبی؛ (۲) `robots.txt` هاست `candidateapi` فقط `/api/v1/JobPost/List` را allow و بقیه را disallow می‌کند (از جمله `JobPost/Detail`).
+- `jobPostCount` در پاسخ زندهٔ List = 67,028 [OBSERVED]؛ هر دو عدد 67k و عدد گزارش مدیر (~78.6k) در README ثبت شد؛ هیچ‌کدام اکنون مبنای تصمیم مهندسی نیست.
+- برچسب‌های اجباری شواهد: `[OBSERVED]`/`[DOC]`/`[REPO]`/`[INFERRED]`/`[UNKNOWN]` — هر `[UNKNOWN]` باید بدون حدس بماند. `docs/SITES/CANDIDATES.md` فهرست منابع تکمیلی تست‌نشده است.
+- گام بعدی بلاک‌شده: تصمیم مدیر دربارهٔ سیاست دادهٔ JobVision (و Karboom/Quera) پیش از نوشتن هر scraper. پله‌های ۲–۴ بخش ۸ («Jobinja», «IranTalent») با تصمیم جدول جدید جایگزین شده‌اند.

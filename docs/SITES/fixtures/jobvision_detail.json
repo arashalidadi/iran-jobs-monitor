@@ -1,0 +1,283 @@
+{
+ "top": {
+  "traceId": "NoneType",
+  "isSuccess": "bool",
+  "statusCode": "int",
+  "message": "str",
+  "data": {
+   "id": "int",
+   "title": "str",
+   "description": "str",
+   "version": "int",
+   "isPersian": "bool",
+   "insightApplicationCount": "NoneType",
+   "company": "dict",
+   "location": "dict",
+   "userJobPostInfo": "NoneType",
+   "jobFairInfo": "dict",
+   "jobCategories": "list",
+   "workType": "dict",
+   "seniorityLevel": "dict",
+   "salary": "dict",
+   "industry": "dict",
+   "gender": "dict",
+   "benefits": "list",
+   "academicRequirements": "NoneType",
+   "softwareRequirements": "list",
+   "languageRequirements": "NoneType",
+   "skills": "list",
+   "workDays": "str",
+   "businessTrip": "NoneType",
+   "requiredRelatedExperienceYears": "NoneType",
+   "requiredAcademicHistory": "NoneType",
+   "requiredKnowledge": "NoneType",
+   "requiredAgeMin": "NoneType",
+   "requiredAgeMax": "NoneType",
+   "shouldDoneMilitaryService": "bool",
+   "isInternship": "bool",
+   "isRemote": "bool",
+   "suitableForDisabled": "bool",
+   "isUrgent": "bool",
+   "indexable": "bool",
+   "typeId": "int",
+   "linkOutAddress": "NoneType",
+   "labels": "list",
+   "isBlueCollarJob": "bool",
+   "hasSalaryHistogram": "bool",
+   "firstActivationTime": "dict",
+   "activationTime": "dict",
+   "expireTime": "dict",
+   "isExpired": "bool"
+  }
+ },
+ "data": {
+  "id": "int",
+  "title": "str",
+  "description": "str",
+  "version": "int",
+  "isPersian": "bool",
+  "insightApplicationCount": "NoneType",
+  "company": {
+   "id": "int",
+   "name": {
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "brand": {
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "description": {
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "productsOrServices": {
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "shortDescription": {
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "establishmentYear": "int",
+   "hasPicture": "bool",
+   "hasCsrBadge": "bool",
+   "website": "str",
+   "companyLink": "str",
+   "logoUrl": "str",
+   "headerImageLink": "str",
+   "size": {
+    "id": "int",
+    "title": "str",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "ownershipType": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "companyType": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "benefits": {
+    "__list_len__": 0
+   },
+   "industries": {
+    "__list_len__": 3,
+    "item": {
+     "id": "int",
+     "title": "NoneType",
+     "titleFa": "str",
+     "titleEn": "str"
+    }
+   },
+   "hasCompanyBranding": "bool",
+   "companyBrandingInfo": {
+    "hasBranding": "bool",
+    "hasStatistics": "bool",
+    "hasHireSteps": "bool",
+    "hasTeamMembers": "bool",
+    "hasSuccessStories": "bool",
+    "hasMedia": "bool"
+   },
+   "hasAnyOtherActiveJobPosts": "bool",
+   "isGovernmentalCompany": "bool",
+   "companyScore": "NoneType"
+  },
+  "location": {
+   "country": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "province": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "city": {
+    "citySize": "int",
+    "citySizeGroupId": "int",
+    "province": {
+     "id": "int",
+     "title": "NoneType",
+     "titleFa": "str",
+     "titleEn": "str"
+    },
+    "urlTitle": "str",
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "regionGroup": "NoneType",
+   "region": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "userJobPostInfo": "NoneType",
+  "jobFairInfo": {
+   "isApplicable": "bool",
+   "isJobFair": "bool"
+  },
+  "jobCategories": {
+   "__list_len__": 1,
+   "item": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "workType": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "seniorityLevel": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "salary": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str",
+   "max": "int",
+   "min": "int"
+  },
+  "industry": {
+   "id": "int",
+   "title": "str",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "gender": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "benefits": {
+   "__list_len__": 2,
+   "item": {
+    "id": "int",
+    "title": "str",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "academicRequirements": "NoneType",
+  "softwareRequirements": {
+   "__list_len__": 1,
+   "item": {
+    "software": {
+     "id": "int",
+     "title": "NoneType",
+     "titleFa": "str",
+     "titleEn": "str"
+    },
+    "skill": {
+     "id": "int",
+     "title": "str",
+     "titleFa": "str",
+     "titleEn": "str"
+    }
+   }
+  },
+  "languageRequirements": "NoneType",
+  "skills": {
+   "__list_len__": 0
+  },
+  "workDays": "str",
+  "businessTrip": "NoneType",
+  "requiredRelatedExperienceYears": "NoneType",
+  "requiredAcademicHistory": "NoneType",
+  "requiredKnowledge": "NoneType",
+  "requiredAgeMin": "NoneType",
+  "requiredAgeMax": "NoneType",
+  "shouldDoneMilitaryService": "bool",
+  "isInternship": "bool",
+  "isRemote": "bool",
+  "suitableForDisabled": "bool",
+  "isUrgent": "bool",
+  "indexable": "bool",
+  "typeId": "int",
+  "linkOutAddress": "NoneType",
+  "labels": {
+   "__list_len__": 0
+  },
+  "isBlueCollarJob": "bool",
+  "hasSalaryHistogram": "bool",
+  "firstActivationTime": {
+   "passedDays": "int",
+   "beautifyFa": "str",
+   "beautifyEn": "str",
+   "date": "str"
+  },
+  "activationTime": {
+   "passedDays": "int",
+   "beautifyFa": "str",
+   "beautifyEn": "str",
+   "date": "str"
+  },
+  "expireTime": {
+   "date": "str",
+   "daysLeftUntil": "int"
+  },
+  "isExpired": "bool"
+ }
+}

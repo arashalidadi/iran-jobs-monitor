@@ -2,6 +2,13 @@
 > هر بار که مدل (آنلاین یا روی سرور) شروع به کار کرد، این فایل را بخواند و طبق آن عمل کند.
 > این مکمل `PROJECT_MEMORY.md` است: آن فایل «دانش» است، این فایل «چگونه عمل کنیم».
 
+> **به‌روزرسانی Phase 2 (۲۰۲۶-۱۲-۲۱) — این بخش بر بخش‌های زیرین اولویت دارد:**
+> - مسیر کاری agent در فازهای توسعه **`/home/duna/iran-jobs-monitor-dev`** است، روی شاخهٔ `arena/c7ff8990-iran-jobs-monitor`.
+> - مسیر تولید `/home/duna/iran-jobs-monitor` **فقط‌خواندنی** است: هیچ نوشتن، stop/restart/build/pull، و هیچ دست‌زدن به کانتینرهای `jobs-dashboard`/`jobs-scheduler`، پورت 8050، `data/` یا `.env` آن مجاز نیست.
+> - قاعدهٔ «cwd را روی /home/duna/iran-jobs-monitor بگذار» و checklist مبتنی بر `docker compose` در زیر، **فقط برای عملیات تولیدی با تأیید صریح مدیر** معتبر است؛ برای کار توسعهٔ داخلی روی checkout `-dev` اعمال نشود.
+> - stack توسعه تا زمان ساخت یک Compose جدا (پورت `127.0.0.1:8051`، نام کانتینر و project name مجزا، بدون سرویس scheduler) **اجرا نمی‌شود** — جزئیات در `../PHASE2_ISOLATION_AUDIT_FA.md`.
+> - تحلیل منابع در `docs/SITES/` انجام شد؛ شمارهٔ ۱ اولویت JobVision است ولی **پیش‌شرط ادامه، تصمیم مدیر دربارهٔ Terms و robots مسیر Detail** است.
+
 ---
 
 ## CHECKLIST شروع هر نشست

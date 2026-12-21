@@ -1,60 +1,110 @@
-# تحلیل منبع: JobVision
+# تحلیل منبع: JobVision (جاب‌ویژن)
 
-**وضعیت سند:** تحلیل اولیه از اسناد repository؛ نه audit زنده/مستقل از خود سایت.
-**آخرین شواهد در مخزن:** `PROJECT_MEMORY.md`، بخش ۶، با یادداشت‌های فنی دسامبر ۲۰۲۶.
-**وضعیت پشتیبانی کد:** connector موجود در ریپو؛ ادعای پوشش کامل همه داده‌های سایت نمی‌شود.
+**دامنه canonical:** `https://jobvision.ir` (API: `candidateapi.jobvision.ir`)
+**آخرین مشاهدهٔ زنده:** ۲۰۲۶-۱۲-۲۱، ۲۲:۵۰–۲۳:۰۰ UTC (جزئیات هر درخواست در `OBSERVATION_LOG.md`)
+**وضعیت پشتیبانی کد:** connector موجود در `app/scraper/jobvision.py` — ادعای پوشش کامل دادهٔ سایت نمی‌شود.
+**نتیجهٔ موقت:** **Conditional** — از نظر غنای داده و زیرساخت بهترین گزینه است، اما دو مانع سیاستی صریح دارد که تصمیم مدیر لازم است (بخش G).
 
-## هویت و نقش منبع
-- دامنه اعلام‌شده: `jobvision.ir`؛ اطلاعات مالکیت/شرایط استفاده/سیاست privacy باید جداگانه با منبع رسمی و تاریخ بررسی ثبت شود.
-- نقش: منبع آگهی و اطلاعات شرکت در حوزه استخدام.
-- تعداد ۷۸٬۶۵۶ رکورد در سه هفته: گزارش مدیر؛ در این checkout دیتابیس زنده موجود نیست و قابل تأیید مستقل نیست. در فاز داده باید رکوردها و raw payloadهای موجود حفظ شوند.
+> این پرونده کد موجود (`[REPO]`) را از شواهد زنده (`[OBSERVED]`) جدا نگه می‌دارد. هر endpoint برچسب منبع دارد.
 
-## مسیرهای فنی ثبت‌شده در اسناد موجود
+## A. هویت
+- برند: جاب‌ویژن؛ صاحب/اپراتور طبق شرایط استفاده: «رایان ورانگر» [DOC: `https://jobvision.ir/terms`, 2026-12-21].
+- صفحهٔ اصلی: HTTP 200, 329,751 بایت، `lang="fa"`, canonical `https://jobvision.ir`, عنوان: «استخدام - بزرگترین سایت کاریابی ایران (آذر 1405) | جاب‌ویژن» [OBSERVED].
+- توضیح متای صفحه اصلی به «۶۵ هزار آگهی شغلی» اشاره می‌کند [OBSERVED]؛ این یک ادعای متا است، نه شمارش ما.
+- دامنه‌های مرتبط مشاهده‌شده در HTML صفحه: `employer.jobvision.ir`, `candidateapi.jobvision.ir`, `basedataapi.jobvision.ir`, `account.jobvision.ir` [OBSERVED].
+- **شمارش زنده:** پاسخ `JobPost/List` مقدار `data.jobPostCount = 67,028` را در ۲۰۲۶-۱۲-21T22:59:23Z برگرداند [OBSERVED]. عدد ۷۸٬۶۵۶ نقل‌شدهٔ مدیر است و در این فاز مستقلاً تأیید/رد نشد؛ این دو عدد معیار متفاوتی دارند (یکی count API عمومی در لحظه، دیگری گزارش مدیر) و هر دو ثبت می‌شوند.
 
-### Listing
-`POST https://candidateapi.jobvision.ir/api/v1/JobPost/List`
-- مسیر و payloadهای گزارش‌شده در `PROJECT_MEMORY.md`؛ API داخلی/عمومی بودن قراردادی آن از نظر حقوقی و شرایط استفاده هنوز بررسی نشده است.
-- صفحه‌بندی با `pageSize`, `requestedPage`, sort؛ بعضی کلیدهای payload در یادداشت‌های بعدی عوض شده‌اند. قبل از تغییر کد، fixture زنده/مجاز و تاریخ‌دار لازم است.
-- List API نسبت به burst حساس گزارش شده؛ خطای 500/پاسخ ناموفق در اسناد ذکر شده. این خطا نباید به معنای حذف آگهی تعبیر شود.
+## B. سیاست و دسترسی
+### robots.txt
+- `https://jobvision.ir/robots.txt` (HTTP 200، ۱۸۵ بایت، 2026-12-21): قاعده‌های مؤثر: `disallow: *?*`, `*utm_*`, `*/Login/*`؛ `Allow: *.js`, `*.css`؛ Sitemap: `/sitemap.xml` و `/blog/sitemap_index.xml` [OBSERVED].
+- `https://candidateapi.jobvision.ir/robots.txt` (HTTP 200، ۵۳ بایت، 2026-12-21): این هاست **تنها** `/api/v1/JobPost/List` را allow می‌کند و `Disallow: /` دارد [OBSERVED]. یعنی خودِ سیاست robots این هاست، مسیر `JobPost/Detail` را برای خزنده‌ها باز نمی‌گذارد. این نکته باید در تصمیم مدیر لحاظ شود، چون connector فعلی production از Detail استفاده می‌کند.
 
-### Detail
-`GET https://candidateapi.jobvision.ir/api/v1/JobPost/Detail?jobPostId={id}`
-- فیلدهای نمونه ثبت‌شده: موقعیت جغرافیایی، نوع همکاری، سطح ارشدیت، حقوق، صنعت/دسته، زمان فعال‌سازی/انقضا، مهارت، شرح HTML، remote، شرکت.
-- HTTP 404 در pipeline فعلی به‌عنوان آگهی حذف‌شده تفسیر می‌شود؛ برای lifecycle حرفه‌ای باید پاسخ منبع/تکرار/خطا و زمان مشاهده تفکیک شود.
+### شرایط استفاده و حریم خصوصی
+- `https://jobvision.ir/terms` (HTTP 200، 2026-12-21) — بندهای مرتبط:
+  - سرویس فقط برای اتصال کارجو و کارفرما معرفی شده و تابع قوانین جاری ایران است [DOC].
+  - به کارفرما «حق محدود، فسخ‌پذیر و غیرانحصاری» برای دسترسی و استفاده صرفاً جهت جذب نیرو داده می‌شود و اجازهٔ دانلود «یک کپی» تنها برای همان استفادهٔ شخصی [DOC].
+  - **بند کلیدی:** کاربران مجاز نیستند داده‌هایی از سایت را «که به وسیله برنامه قابل خواندن است» یا هر فرمت دیگری که بخش قابل‌توجهی از داده‌های سایت را شامل شود، برای نمایش، انتشار یا فروش تجاری تهیه و استخراج کنند؛ همچنین انتقال/ذخیرهٔ داده در شبکه‌ای برای استفاده بیش از یک کاربر، مگر با **مجوز کتبی قبلی** از جاب‌ویژن ممنوع شده است [DOC].
+  - بندهای کپی/توزیع/انتشار محتوای سایت و ایجاد آثار مشتق هم ممنوع شده‌اند [DOC].
+- `https://jobvision.ir/privacy-policy` (HTTP 200، 2026-12-21) — آگهی‌ها برای همه حتی کاربران ثبت‌نام‌نکرده قابل مشاهده‌اند؛ سیاست، جمع‌آوری IP/کوکی/اطلاعات فنی و اشتراک‌گذاری محدود با ثالث برای امنیت و بهبود خدمات را توضیح می‌دهد [DOC].
 
-### Sitemap
-اسناد مخزن ساختار `https://jobvision.ir/sitemap.xml` و فایل‌های gzip آگهی را ثبت کرده‌اند. یادداشت‌ها درباره تعداد شناسه‌ها و حجم سایت‌مپ مربوط به زمان گردآوری قدیمی‌اند و وضعیت کنونی را ثابت نمی‌کنند.
+**خوانش حقوقی:** این بندها به‌روشنی «استخراج برنامه‌ای انبوه و استفادهٔ تجاری بدون مجوز کتبی» را ممنوع می‌کنند. robots.txt به‌تنهایی مجوز نیست و در اینجا حتی خود robots هاست API هم Detail را می‌بندد. ادامهٔ جمع‌آوری تجاری بدون مجوز کتبی ریسک قراردادی دارد → نیازمند تصمیم صریح مدیر.
 
-### Company
-`PROJECT_MEMORY.md` یک endpoint جزئیات شرکت و sitemap شرکت‌ها را ثبت می‌کند. چون این endpoint در برنامه جمع‌آوری فعلیِ اثبات‌شده نیست، باید مجدداً با fixture و بررسی policy تأیید شود.
-
-## ماتریس پوشش اولیه بر اساس مدل فعلی
-
-| حوزه داده | در مدل SQL فعلی | در raw_json/منبع | وضعیت / اقدام |
+## C. سطوح عمومی
+| سطح | آدرس | وضعیت | برچسب |
 |---|---|---|---|
-| شناسه سایت و شناسه آگهی | بله (`site`, `source_id`) | بله/باید صحت هر پاسخ وارسی شود | کلید اصلی منبع حفظ شود |
-| URL، عنوان، شرکت | بله | جزئیات اضافی ممکن است در raw باشد | provenance فیلد و شناسه شرکت لازم |
-| شهر و استان | بله | ساختار خام تو در تو | نرمال‌سازی با حفظ اصل خام |
-| نوع شغل/شیوه کار/ارشدیت/دسته | بله، فیلدهای ساده | داده بومی و چندزبانه ممکن است کامل‌تر باشد | taxonomy بومی حفظ شود؛ mapping استاندارد جدا |
-| حقوق | min/max/text | واحد و جزئیات خام باید حفظ شود | currency/period و confidence هنوز مدل نشده |
-| توضیحات | متن | پاسخ خام ممکن است HTML و metadata داشته باشد | raw محفوظ؛ پاک‌سازی برای search جدا |
-| مهارت‌ها | JSON list | مهارت خام/متنی | مهارت بومی و استاندارد جداگانه |
-| تاریخ‌های انتشار/انقضا/فعال‌سازی | `posted_at`, `deadline` محدود | تاریخ‌های دیگر ممکن است raw باشند | افزودن فیلدهای lifecycle/history در طرح داده |
-| شرکت | نام و logo محدود در JobPost | بخشی از `company` داخل detail | موجودیت و شناسه منبع مستقل لازم |
-| تصویر/فایل/پاسخ HTTP | خیر | ذخیره کامل تضمین نشده | retention/legal review و object storage بعداً |
-| نسخه‌های تغییر آگهی | خیر | فقط یک raw_json فعلی | snapshot و change events لازم |
-| crawl events و provenance | run کلی وجود دارد | stage-level logs محدود | schema جدید لازم |
+| Listing (API) | `POST https://candidateapi.jobvision.ir/api/v1/JobPost/List` | HTTP 200، `isSuccess:true`, `data.jobPosts[]` len=3, `data.jobPostCount:67028`, `data.filters` (keyword/jobCategory/locationWrapper/workExperiences/salaries/workTypes/seniorityLevels/jobPostPublishTime/industries/company/benefits/remote), `data.searchId`, `data.hasSalaryHistogram` | [OBSERVED: 2026-12-21T22:59:23Z] |
+| Detail (API) | `GET .../api/v1/JobPost/Detail?jobPostId={id}` | HTTP 200، ۱۸٬۷۴۶ بایت، ۴۰ کلید سطح `data` (فهرست پایین) | [OBSERVED: 2026-12-21] |
+| Listing (HTML) | `https://jobvision.ir/jobs` | HTTP 200، ۳۳۰٬۲۵۰ بایت، اما **کارت آگهی در HTML سرور نیست** (نتیجهٔ کلاینتی؛ از `List` API استفاده می‌کند) | [OBSERVED] |
+| صفحهٔ دسته | `https://jobvision.ir/jobs/category/<slug>` (مثل `programming-and-software`) | لینک‌های آن در صفحهٔ اصلی دیده شد | [OBSERVED] |
+| Sitemap | `https://jobvision.ir/sitemap.xml` | ایندکس → `jobposts-1.xml.gz`, `jobposts-2.xml.gz`, `companies-1.xml.gz`, `companies-2.xml.gz`, `governmental-companies.xml.gz`, `education-field-selection.xml.gz`, `sitemap.jobs.xml.gz`, `sitemap.jobvision.xml.gz` | [OBSERVED] |
+| صفحهٔ شرکت (API) | `GET https://candidateapi.jobvision.ir/api/v1/Company/Details?companyId={id}` | [REPO: `PROJECT_MEMORY.md` §8] — در این فاز دوباره تست نشد | [REPO] |
+| ساختار داده در HTML | JSON-LD صفحهٔ اصلی: `FAQPage`, `Organization` (بدون `JobPosting`) | [OBSERVED] |
 
-**قاعده:** این جدول پوشش کد فعلی را نشان می‌دهد، نه اینکه هر فیلد در همه ۷۸٬۶۵۶ رکورد موجود باشد. درصد پوشش فقط پس از query دیتابیس زنده/نسخه پشتیبان گزارش می‌شود.
+**ترتیب مسیر Detail (فقط اعلام‌شده، برای تأیید مدیر):** Detail در same API هاست قرار دارد که robots آن `Disallow: /` است.
 
-## ریسک‌ها و سؤال‌های باز
-1. آیا API و sitemap طبق شروط سایت برای crawl خودکار و نگهداری/تحلیل تجاری مجازند؟ بررسی رسمی و ثبت مدرک لازم.
-2. آیا پاسخ list شامل تمام فیلدهای بومی است و تغییرات/شناسه شرکت را هم می‌دهد؟ fixture معتبر لازم.
-3. آیا URL/شناسه پایدار و canonical برای repost/تغییر شناسه وجود دارد؟
-4. چه اطلاعات شرکت/آگهی قابل انتشار مجدد است و چه داده‌ای صرفاً برای تحلیل داخلی نگهداری می‌شود؟
-5. نحوه حذف/انقضا از نگاه منبع چگونه باید تأیید شود؟ شکست crawl و عدم مشاهده به‌تنهایی حذف نیست.
-6. payload خام فعلی چه درصدی از رکوردها را پوشش می‌دهد و آیا واقعاً پاسخ کامل است؟ باید از DB backup با query read-only سنجیده شود.
+### کلیدهای `data` در Detail (ساختار، بدون مقدار)
+`academicRequirements, activationTime, benefits, businessTrip, company, description, expireTime, firstActivationTime, gender, hasSalaryHistogram, id, indexable, industry, insightApplicationCount, isBlueCollarJob, isExpired, isInternship, isPersian, isRemote, isUrgent, jobCategories, jobFairInfo, labels, languageRequirements, linkOutAddress, location, requiredAcademicHistory, requiredAgeMax, requiredAgeMin, requiredRelatedExperienceYears, salary, seniorityLevel, shouldDoneMilitaryService, skills, softwareRequirements, suitableForDisabled, title, typeId, userJobPostInfo, version, workDays, workType`
 
-## نتیجه موقت
+### کلیدهای آیتم List (ساختار)
+`id, title, isPersian, score, itemIndex, searchPositionCoefficient, labelDetails, userJobPostInfo{...}, properties{isInternship,isRemote,isUrgent,requiredRelatedExperienceYears,suitableForDisabled,salaryCanBeShown,isCheckingResumes,typeId,linkOutAddress,isBlueCollarJob}, company{id,nameFa,nameEn,hasPicture,logoFileId,logoUrl,pageUrl,isEmployerResponsive,isFamous,isGovernmentalCompany,companyScore}, location{country,province,city,region → {id,titleFa,titleEn,urlTitle,citySize,...}}, jobCategories[{id,titleFa,titleEn}], benefits[{id,titleFa,titleEn}], workType{...}, seniorityLevel{...}, salary{id,titleFa,titleEn,min,max}, industry{...}, gender{...}, labels[], firstActivationTime/activationTime/expireTime{date,beautifyFa,beautifyEn,passedDays,daysLeftUntil,isExpired}`
 
-**Conditional / connector موجود، پوشش کامل اثبات‌نشده.** این منبع برای شروع معماری مناسب است چون codepath و داده قبلی وجود دارد؛ ابتدا تحلیل سایر منابع را تکمیل می‌کنیم و بعد schema سراسری را طراحی می‌کنیم. تغییرات connector و استفاده تجاری/تولیدی پس از policy review و benchmark کنترل‌شده انجام شود.
+فیکسچر ساختاری: `fixtures/jobvision_list.json`, `fixtures/jobvision_detail.json`.
+
+## D. رفتار
+- Pagination: `pageSize` + `requestedPage` (سرور مقداری `currentPage`, `pageSize` را echo می‌کند) [OBSERVED]. `sortBy=0` = جدیدترین [REPO].
+- فیلترها: آبجکت `filters` در پاسخ و کلیدهایش نشان می‌دهد فیلترهای دسته/مکان/سابقه/حقوق/نوع همکاری/ارشدیت/زمان انتشار/صنعت/شرکت/مزایا/remote پشتیبانی می‌شوند؛ شکل دقیق درخواست فیلتر برای هر کدام آزموده نشد [OBSERVED (وجود کلیدها) / UNKNOWN (semantics هر فیلتر)].
+- شناسه پایدار: `id` عددی (نمونه‌های مشاهده‌شده: 1670191، 1670187، 1670186) [OBSERVED].
+- URL عمومی آگهی: الگوی `/jobs/{id}/{slug}` از اسناد مخزن [REPO]؛ در این فاز URL آگهی از HTML تأیید نشد چون listing کلاینتی است.
+- تاریخ‌ها: هر سه زمان `firstActivationTime`, `activationTime`, `expireTime` هم تاریخ ISO و هم رشتهٔ زیبا دارند؛ `expireTime` شامل `isExpired` و `daysLeftUntil` است [OBSERVED].
+- Archive/history: هیچ سطح تاریخی عمومی مشاهده نشد [UNKNOWN].
+- update cadence: [REPO] scheduler چهار بار در روز اجرا می‌شود؛ نرخ تغییر خود سایت اندازه‌گیری نشد [UNKNOWN].
+- حساسیت به burst: [REPO] گزارش شده List API به درخواست پشت‌سرهم با ۵۰۰/`isSuccess:false` پاسخ می‌دهد؛ در این فاز فقط یک درخواست POST ارسال شد و ۲۰۰ برگشت [REPO + OBSERVED].
+
+## E. ماتریس پوشش داده
+`coverage` فقط جایی نوشته شده که اندازه‌گیری شده باشد؛ **در این فاز پوشش درصدی روی داده اندازه‌گیری نشد** (نیاز به DB/نمونهٔ حجیم که در دامنهٔ Phase 2 نیست).
+
+| حوزه | مسیر در منبع | کلید خام | هدف نرمال‌شده (نامزد) | نوع/واحد/زبان | nullable | برچسب | fixture |
+|---|---|---|---|---|---|---|---|
+| شناسه | List/Detail `data` | `id` (Detail `data.id`) | `job.source_external_id` | int | no | [OBSERVED] | jobvision_*.json |
+| عنوان | List `jobPosts[].title` / Detail `data.title` | `title` | `job.title` | str, fa | yes | [OBSERVED] | ✓ |
+| شرکت | List `company{id,nameFa,nameEn,logoUrl,pageUrl,isGovernmentalCompany,companyScore}` / Detail `company` | `company.*` | `company` + `job_source_link` | obj; fa/en | `nameEn` ممکن است خالی | [OBSERVED] | ✓ |
+| مکان | `location.{country,province,city,region}` | `titleFa/titleEn/urlTitle/citySize` | `location` (استان/شهر/منطقه) | obj; fa/en | region ممکن است null | [OBSERVED] | ✓ |
+| حقوق | `salary{min,max,titleFa,titleEn,id}` (میلیون تومان طبق [REPO]) | `salary.*` | `compensation` + واحد/دوره | int + label | بله — در List فقط وقتی `salaryCanBeShown` | [OBSERVED structure / REPO unit] | ✓ |
+| نوع همکاری | `workType{titleFa,titleEn}` | `workType.*` | `employment_type` | obj; fa/en | yes | [OBSERVED] | ✓ |
+| دورکاری/کارآموزی/فوری | `properties.isRemote/isInternship/isUrgent/isBlueCollarJob` | `properties.*` | `work_mode`, `flags` | bool | no | [OBSERVED] | ✓ |
+| ارشدیت | `seniorityLevel{titleFa,titleEn,id}` | `seniorityLevel.*` | `seniority` | obj | yes | [OBSERVED] | ✓ |
+| دسته‌بندی | `jobCategories[]` (Detail: `jobCategories`), `industry{titleFa,titleEn}` | `jobCategories[]`, `industry` | `category_mapping` | list of obj | دستهٔ دوم به بعد ممکن است خالی | [OBSERVED] | ✓ |
+| مزایا | `benefits[]` | `benefits` | `benefit` | list obj; fa/en | yes | [OBSERVED] | ✓ |
+| جنسیت | `gender{titleFa,titleEn}` | `gender.*` | `gender_constraint` | obj | yes | [OBSERVED] | ✓ |
+| سابقهٔ لازم | `properties.requiredRelatedExperienceYears` (List) / Detail `requiredRelatedExperienceYears` | — | `experience_years_required` | int | بله | [OBSERVED] | ✓ |
+| تحصیلات | Detail `academicRequirements`, `requiredAcademicHistory` | — | `education_requirement` | list/obj | بله | [OBSERVED] | ✓ |
+| مهارت‌ها | Detail `skills[]`, `softwareRequirements[]`, `languageRequirements[]`, `requiredKnowledge[]` | — | `skill` + `job_skill` | list obj; fa/en | بله | [OBSERVED] | ✓ |
+| سن/سربازی/معلولیت | Detail `requiredAgeMin/Max`, `shouldDoneMilitaryService`, `suitableForDisabled` | — | `eligibility` | int/bool | بله | [OBSERVED] | ✓ |
+| روزهای کاری/سفر کاری | Detail `workDays`, `businessTrip` | — | `work_schedule` | obj | بله | [OBSERVED] | ✓ |
+| شرح | Detail `description` (HTML طبق [REPO]) | `description` | `job.description_raw/html` | str/html; fa | yes | [OBSERVED] | ✓ |
+| تاریخ‌ها | `firstActivationTime/activationTime/expireTime` | `*.date`, `isExpired`, `daysLeftUntil` | `job.first_published_at`, `expires_at`, lifecycle | ISO str | yes | [OBSERVED] | ✓ |
+| وضعیت | Detail `isExpired`, `version`, `indexable`, `insightApplicationCount` | — | `job.status`, `job_metrics` | bool/int | no/بله | [OBSERVED] | ✓ |
+| لینک درخواست | `linkOutAddress` (List properties / Detail) | — | `application_link` | str/null | بله | [OBSERVED] | ✓ |
+| payload خام | کل پاسخ List/Detail | — | `raw_payload` | JSON | no | [OBSERVED] | ✓ |
+| سابقهٔ تغییر/تاریخچه | — | — | `job_snapshot`, `crawl_event` | — | — | [REPO: مدل فعلی فقط `raw_json` دارد] | — |
+
+## F. سیاست جمع‌آوری پیشنهادی (در صورت تأیید مدیر)
+1. **discovery** فقط از `jobPosts[].id` در List (یا تفاضل sitemap `jobposts-*.xml.gz`)؛ **enrichment** جدا و صف‌دار برای Detail/Company.
+2. نرخ: حداکثر ۱ درخواست هر ۲–۳ ثانیه، صفحه‌اندازه کوچک (۳۰)، حداکثر چند صفحه در هر اجرا؛ توقف فوری روی 403/429/5xx تکراری.
+3. retry با backoff نمایی و سقف ۳ تلاش؛ هیچ تلاش برای دور زدن محدودیت (تغییر UA برای فرار از بلاک، پروکسی چرخشی و ...).
+4. checkpoint بر اساس `id` و `requestedPage`؛ idempotent بر `(site, id)`؛ ذخیرهٔ payload خام هر بار مشاهدهٔ تغییریافته.
+5. قبل از هر افزایش نرخ: benchmark کوچک و مقایسهٔ نرخ خطا.
+6. **پیش‌شرط:** روشن‌شدن مجوز کتبی برای Detail و برای استفادهٔ تجاری از داده (بخش G).
+
+## G. تصمیم و ریسک
+**تصمیم موقت: Conditional.**
+- مزیت‌ها [OBSERVED]: ساختار داده بسیار غنی (۴۰ کلید Detail + سطوح List شامل حقوق، جنسیت، مزایا، مهارت‌ها، تحصیلات، سن، سربازی، روزهای کاری)، شناسهٔ عددی پایدار، sitemap تفکیک‌شده برای آگهی و شرکت، پاسخ JSON تمیز با فیلترها، شمارش زنده (~۶۷ هزار در لحظهٔ مشاهده).
+- **مانع ۱ (سیاست/Terms):** بند صریح منع استخراج دادهٔ برنام‌خوان برای نمایش/انتشار/فروش تجاری بدون مجوز کتبی [DOC].
+- **مانع ۲ (robots هاست API):** `Disallow: /` به‌جز `JobPost/List` [OBSERVED] — یعنی Detail از نگاه robots مجاز نیست در حالی که connector production از آن استفاده می‌کند.
+- هزینهٔ مهندسی: connector و pipeline فعلی موجود است؛ هزینهٔ اصلی cleanup/حقوقی است نه فنی.
+- fixture لازم: دو فیکسچر ساختاری موجود است؛ برای تست parser باید یک نمونهٔ کوچک sanitized از List و Detail (با تأیید مدیر) ذخیره شود.
+
+## پرسش‌های باز (فقط مدیر می‌تواند پاسخ دهد)
+1. آیا مجوز کتبی یا توافق با جاب‌ویژن برای جمع‌آوری/استفادهٔ تجاری وجود دارد یا قابل مذاکره است؟ بدون آن، ادامهٔ جمع‌آوری این منبع با ریسک قراردادی همراه است.
+2. جمع‌آوری مجاز است یا موقتاً متوقف شود تا تعیین تکلیف حقوقی (فعال‌بودن pipeline خط A در حال حاضر تابع تصمیم مدیر است)؟
+3. تفاوت عدد ۶۷٬۰۲۸ (count API عمومی در ۲۰۲۶-۱۲-۲۱) با ۷۸٬۶۵۶ (گزارش مدیر) چگونه توضیح داده می‌شود؟ (برای فاز migration لازم است، نه برای این فاز.)

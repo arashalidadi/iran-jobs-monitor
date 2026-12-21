@@ -1,0 +1,179 @@
+{
+ "top": {
+  "traceId": "NoneType",
+  "isSuccess": "bool",
+  "statusCode": "int",
+  "message": "str",
+  "data": {
+   "currentPage": "int",
+   "pageSize": "int",
+   "jobPosts": "list",
+   "filters": "dict",
+   "searchId": "str",
+   "jobPostCount": "int",
+   "hasSalaryHistogram": "bool"
+  }
+ },
+ "jobpost_item": {
+  "score": "int",
+  "itemIndex": "int",
+  "searchPositionCoefficient": "float",
+  "labelDetails": {
+   "__list_len__": 0
+  },
+  "id": "int",
+  "title": "str",
+  "isPersian": "bool",
+  "userJobPostInfo": {
+   "matchingScore": "int",
+   "isSuitableForCandidate": "bool",
+   "isBookmarked": "bool",
+   "isApplied": "bool",
+   "isCanceledApply": "bool",
+   "isAppliedAsVip": "bool",
+   "hasHighChanceBadge": "NoneType"
+  },
+  "properties": {
+   "isInternship": "bool",
+   "isRemote": "bool",
+   "isUrgent": "bool",
+   "requiredRelatedExperienceYears": "int",
+   "suitableForDisabled": "bool",
+   "salaryCanBeShown": "bool",
+   "isCheckingResumes": "bool",
+   "typeId": "int",
+   "linkOutAddress": "NoneType",
+   "isBlueCollarJob": "bool"
+  },
+  "company": {
+   "id": "int",
+   "nameFa": "str",
+   "nameEn": "str",
+   "hasPicture": "bool",
+   "logoFileId": "int",
+   "logoUrl": "str",
+   "pageUrl": "str",
+   "isEmployerResponsive": "bool",
+   "isFamous": "bool",
+   "isGovernmentalCompany": "bool",
+   "companyScore": "int"
+  },
+  "location": {
+   "country": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "province": {
+    "urlTitle": "str",
+    "id": "int",
+    "title": "str",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "city": {
+    "citySize": "int",
+    "citySizeGroupId": "int",
+    "province": "NoneType",
+    "urlTitle": "str",
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   },
+   "regionGroup": "NoneType",
+   "region": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "jobCategories": {
+   "__list_len__": 1,
+   "item": {
+    "id": "int",
+    "title": "NoneType",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "benefits": {
+   "__list_len__": 2,
+   "item": {
+    "id": "int",
+    "title": "str",
+    "titleFa": "str",
+    "titleEn": "str"
+   }
+  },
+  "workType": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "seniorityLevel": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "salary": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str",
+   "max": "int",
+   "min": "int"
+  },
+  "industry": {
+   "id": "int",
+   "title": "str",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "gender": {
+   "id": "int",
+   "title": "NoneType",
+   "titleFa": "str",
+   "titleEn": "str"
+  },
+  "labels": {
+   "__list_len__": 0
+  },
+  "firstActivationTime": {
+   "beautifyFa": "str",
+   "beautifyEn": "str",
+   "date": "str"
+  },
+  "activationTime": {
+   "passedDays": "int",
+   "beautifyFa": "str",
+   "beautifyEn": "str",
+   "date": "str"
+  },
+  "expireTime": {
+   "daysLeftUntil": "int",
+   "isExpired": "bool",
+   "beautifyFa": "str",
+   "beautifyEn": "str",
+   "date": "str"
+  }
+ },
+ "filters": {
+  "keyword": "NoneType",
+  "jobCategory": "NoneType",
+  "locationWrapper": "NoneType",
+  "workExperiences": "NoneType",
+  "salaries": "NoneType",
+  "workTypes": "NoneType",
+  "seniorityLevels": "NoneType",
+  "jobPostPublishTime": "NoneType",
+  "industries": "NoneType",
+  "company": "NoneType",
+  "benefits": "NoneType",
+  "remote": "bool"
+ }
+}

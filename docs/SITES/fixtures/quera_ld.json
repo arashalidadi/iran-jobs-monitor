@@ -1,0 +1,46 @@
+[
+ {
+  "@type": "JobPosting",
+  "keys": {
+   "@context": "str",
+   "@type": "str",
+   "title": "str",
+   "description": "str",
+   "datePosted": "str",
+   "validThrough": "str",
+   "employmentType": "str",
+   "applicantLocationRequirements": {
+    "@type": "str",
+    "name": "str"
+   },
+   "hiringOrganization": {
+    "@type": "str",
+    "name": "str",
+    "sameAs": "str",
+    "logo": "str",
+    "description": "str"
+   },
+   "jobLocation": {
+    "@type": "str",
+    "address": {
+     "@type": "str",
+     "addressCountry": "str",
+     "addressLocality": "str"
+    }
+   },
+   "image": "str",
+   "url": "str",
+   "experienceRequirements": "str",
+   "occupationalCategory": "str",
+   "jobBenefits": {
+    "__list_len__": 3,
+    "item": "str"
+   },
+   "skills": {
+    "__list_len__": 3,
+    "item": "str"
+   },
+   "industry": "int"
+  }
+ }
+]

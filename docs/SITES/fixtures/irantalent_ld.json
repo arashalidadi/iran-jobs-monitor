@@ -1,0 +1,36 @@
+[
+ {
+  "@type": "JobPosting",
+  "keys": {
+   "@context": "str",
+   "@type": "str",
+   "title": "str",
+   "description": "str",
+   "identifier": {
+    "@type": "str",
+    "name": "str",
+    "value": "str"
+   },
+   "datePosted": "str",
+   "employmentType": "str",
+   "hiringOrganization": {
+    "@type": "str",
+    "name": "str",
+    "sameAs": "str",
+    "logo": "str"
+   },
+   "jobLocation": {
+    "@type": "str",
+    "address": {
+     "@type": "str",
+     "streetAddress": "str",
+     "addressLocality": "str",
+     "addressRegion": "str",
+     "postalCode": "str",
+     "addressCountry": "str"
+    }
+   },
+   "baseSalary": {}
+  }
+ }
+]

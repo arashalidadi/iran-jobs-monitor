@@ -1,0 +1,51 @@
+[
+ {
+  "@type": "BreadcrumbList",
+  "keys": {
+   "@context": "str",
+   "@type": "str",
+   "itemListElement": {
+    "__list_len__": 4,
+    "item": {
+     "@type": "str",
+     "position": "int",
+     "item": "dict"
+    }
+   }
+  }
+ },
+ {
+  "@type": "JobPosting",
+  "keys": {
+   "@context": "str",
+   "@type": "str",
+   "datePosted": "str (فرمت 'YYYY-MM-DD HH:MM:SS'، بدون offset)",
+   "description": "str (خلاصهٔ متنی؛ نوع همکاری/گروه شغلی داخل متن)",
+   "employmentType": "str — مقدارش JSON کدگذاری‌شده با HTML entities است (مثل {&quot;cooperation_type&quot;:&quot;FULL_TIME&quot;} ...) → باید HTML-unescape و دوباره parse شود",
+   "hiringOrganization": {
+    "@type": "str",
+    "name": "str",
+    "logo": "str (URL)"
+   },
+   "validThrough": "str (فرمت 'YYYY-MM-DD HH:MM:SSam/pm')",
+   "industry": "str (در نمونه خالی)",
+   "jobLocation": {
+    "@type": "str",
+    "address": {
+     "@type": "str",
+     "addressLocality": "str",
+     "addressRegion": "str (در نمونه خالی)"
+    }
+   },
+   "occupationalCategory": "str (مسیر دسته با /)",
+   "responsibilities": "str (HTML کدگذاری‌شده با entities؛ متن کامل شرح شغل)",
+   "title": "str",
+   "url": "str"
+  },
+  "parser_notes": [
+   "بلاک به‌صورت strict JSON پارس نمی‌شود: کاراکتر کنترلی newline داخل رشتهٔ description → از json.loads(..., strict=False) استفاده شود",
+   "هیچ فیلد حقوق/مهارت/سابقه/تحصیلات در این بلاک نبود",
+   "تاریخ‌ها فرمت غیراستاندارد دارند و region/industry خالی بود"
+  ]
+ }
+]
