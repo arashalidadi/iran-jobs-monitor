@@ -13,7 +13,9 @@
 - سرویس فعلی روی `http://2.26.0.137:8050/` production در حال استفاده است. ممکن است همان پوشه/working tree روی سرور منبع اجرای Docker/systemd باشد.
 - در شروع، فقط وضعیت را **read-only** تشخیص بده. مشخص کن process/container از چه مسیر و commitی اجرا می‌شود؛ هیچ config، فایل، دیتابیس یا container را تغییر نده.
 - روی پوشه‌ای که سرویس زنده از آن اجرا می‌شود edit، checkout، reset، clean، pull، build، restart، stop یا deploy انجام نده.
-- کار تحلیلی را در checkout ایزوله انجام بده: ترجیحاً clone جدا در مسیر توسعه داخل مجوز مدیر، یا worktree جدا از مسیر production. مسیر جدید را پیش از ایجاد بررسی کن و مسیرهای دیگر را دست‌کاری نکن.
+- checkout توسعه باید clone جدا از GitHub در مسیر مجزا باشد؛ برای نمونه `/home/duna/iran-jobs-monitor-dev` (پس از بررسی خالی/مناسب بودن مسیر). چون مدیر خواسته توسعه روی همان سرور ولی کاملاً جدا باشد، می‌توان پس از audit فقط‌خواندنی، stack توسعهٔ مستقل ساخت؛ این مجوز به هیچ وجه اجازهٔ تغییر stack تولید نیست.
+- قبل از clone، وضعیت branch/commit تولید را فقط بخوان و ثبت کن. clone را صریحاً روی `arena/c7ff8990-iran-jobs-monitor` بگیر؛ هیچ‌وقت در `/home/duna/iran-jobs-monitor` checkout/pull/reset نکن. اگر branch وجود ندارد یا clone به commit مورد انتظار نمی‌رسد، متوقف شو و گزارش بده. هر تفاوت branch با main را گزارش کن؛ خودسرانه merge/rebase نکن.
+- مسیر repo، Docker Compose project name، container names، network، volume و database توسعه باید از production مستقل باشند. Compose را پیش از اجرا audit کن؛ `container_name`, volumeهای نام‌دار/host bind، networkهای مشترک، project name یا مسیرهای ثابت می‌توانند جداسازی را نقض کنند. هیچ volume یا database تولیدی را به stack توسعه mount/connect نکن و هیچ volume ناشناخته‌ای را پاک نکن.
 - **شاخه را حدس نزن و عوض نکن.** ابتدا `git status --short --branch`, `git branch --show-current`, `git rev-parse HEAD` را بخوان. اگر شاخه/commit مورد انتظار `arena/c7ff8990-iran-jobs-monitor` یا وضعیت مجاز در محیط موجود نیست، متوقف شو و گزارش بده؛ به `main` یا شاخه دیگری switch/push نکن. اگر branch از راه مجاز در دسترس نیست، فقط audit read-only انجام بده و تغییر فایل را انجام نده.
 - در هیچ شرایطی برای شروع تحلیل نیازی به restart یا خواندن/نوشتن دیتابیس عملیاتی نیست.
 
@@ -21,9 +23,10 @@
 
 - تغییر/ساخت/مهاجرت/حذف schema یا داده در SQLite، PostgreSQL یا Supabase.
 - اجرای `scrape_once`, backfill, `fill_details`, crawler آزمایشی یا load test روی سایت‌ها/production DB.
-- افزودن یا تغییر connector، dashboard، Docker، `.env`, systemd، firewall، nginx، DNS یا secrets.
-- توقف/ری‌استارت کانتینرهای `jobs-dashboard` و `jobs-scheduler`، یا هر سرویس دیگر.
-- بازکردن پورت؛ پورت موجود این اپ 8050 است. پورت 80/443 متعلق به سرویس‌های دیگر است و دست‌نخورده می‌ماند.
+- تغییر هر فایل/تنظیم Docker یا `.env` در مسیر تولید، یا هر تغییر در systemd، firewall، nginx، DNS یا secrets.
+- توقف/ری‌استارت/ساخت مجدد کانتینرهای `jobs-dashboard` و `jobs-scheduler`، یا هر سرویس دیگر موجود.
+- اجرای scheduler/crawler در stack توسعه یا اتصال آن به DB تولید؛ این کار می‌تواند باعث جمع‌آوری تکراری و دستکاری داده شود. scheduler در dev خاموش بماند مگر مدیر بعداً با DB آزمایشی جداگانه صریحاً تأیید کند.
+- bind کردن سرویس توسعه روی همهٔ interfaceها، استفاده از پورت 8050، یا بازکردن پورت در firewall. پورت‌های 80/443 و سرویس‌هایشان دست‌نخورده بمانند.
 - استفاده از proxy rotation، CAPTCHA solving، دور زدن login/paywall/403/429/IP restrictions/rate limits یا دسترسی غیرمجاز.
 - بارگذاری دیتابیس، آگهی خام، اطلاعات شخصی، token، password، `.env` یا log حساس در Google/Notion/Linear/chat.
 - ساخت ادعای «پشتیبانی‌شده» یا «۱۰۰٪ پوشش» بدون مدرک و تست مجاز.
@@ -41,7 +44,7 @@
 ## بخش B — پرامپت آمادهٔ ارسال به ایجنت سرور
 
 ```text
-تو مهندس ارشد داده/پلتفرم این محصول هستی. مأموریت این دور فقط Phase 2 است: تحلیل جداگانهٔ منابع استخدام و بازار کار ایران و نوشتن اسناد evidence-backed. فعلاً نه کد برنامه را تغییر بده، نه دیتابیس را طراحی/مهاجرت/ایجاد کن، نه چیزی deploy کن.
+تو مهندس ارشد داده/پلتفرم این محصول هستی. مأموریت: (۱) آماده‌سازی checkout و محیط توسعهٔ کاملاً جدا و فقط داخلی روی همین سرور، سپس (۲) تحلیل جداگانهٔ منابع استخدام و بازار کار ایران و نوشتن اسناد evidence-backed. محیط توسعه به معنی استقرار عمومی یا دست‌کاری production نیست. فعلاً feature code، دیتابیس محصول، migration، crawl یا ingest را اجرا نکن.
 
 ## هدف محصول و تقدم اسناد
 هدف تجاری بلندمدت: ساخت یک پلتفرم پایدار برای گردآوری مجاز، نگهداری خام و قابل‌ردیابی، ایندکس و تحلیل آگهی‌های شغلی، شرکت‌ها و اطلاعات عمومیِ مرتبط با کار در ایران. در آینده ممکن است خدمات کاریابی، رزرو مصاحبه و سرویس کارفرما اضافه شوند، اما این‌ها scope پیاده‌سازی فاز فعلی نیستند. اول باید landscape منابع و دادهٔ واقعی آن‌ها شناخته شود؛ بعد طرح دامنه، database و roadmap محصول تصویب شود.
@@ -64,9 +67,13 @@
 - docker compose ps فقط برای مشاهده؛ اگر به دسترسی نیاز ندارد.
 - مسیر کاری و نام سرویس‌هایی که از آن استفاده می‌کنند؛ هیچ env یا secret را چاپ نکن.
 
-هیچ فایل/DB/config در دایرکتوری‌ای که سرویس فعال از آن اجرا می‌شود تغییر نده. restart/stop/build/pull/checkout/reset/clean/deploy ممنوع است. به پورت‌های 80/443، nginx، firewall و سرویس‌های نامرتبط دست نزن. هیچ crawl یا import/backfill را اجرا نکن.
+هیچ فایل/DB/config در دایرکتوری تولید (`/home/duna/iran-jobs-monitor`) تغییر نده. به کانتینرهای `jobs-dashboard` و `jobs-scheduler` دست نزن: stop/restart/build/recreate ممنوع. به پورت‌های 8050، 80/443، nginx، firewall و سرویس‌های دیگر دست نزن. هیچ crawl یا import/backfill را اجرا نکن.
 
-تغییرات اسنادی را فقط در checkout ایزوله و شاخهٔ مجاز انجام بده. شاخه را عوض نکن و به main push نکن. اگر شاخهٔ مجاز/checkout ایزوله در دسترس نیست، فقط گزارش read-only بساز و پیش از هر edit متوقف شو.
+checkout توسعه را در مسیر مجزایی مثل `/home/duna/iran-jobs-monitor-dev` و دقیقاً از branch `arena/c7ff8990-iran-jobs-monitor` بساز؛ قبل از استفاده، مسیر مقصد را بررسی کن. در checkout تولید checkout/pull/reset نکن. تفاوت commit branch با main را فقط گزارش کن؛ merge/rebase خودسرانه ممنوع.
+
+تنها پس از audit فایل‌های compose و اثبات اینکه env/DB/volumes/network به production وصل نیستند، مجاز هستی stack مستقل توسعه را در همان مسیر dev با Compose project name یکتا بسازی. scheduler/crawler را اصلاً در dev بالا نیاور. هر سرویس وب آزمایشی فقط روی `127.0.0.1:8051` bind شود (نه `0.0.0.0`؛ پورت firewall باز نشود) و فقط اگر پیکربندی آن به DB آزمایشی مستقل یا حالت بدون DB محدود است. اگر برنامه به DB production وابسته است یا جداسازی قطعی نیست، آن را اجرا نکن؛ به‌جایش گزارش و پیشنهاد تغییر امن ارائه بده. هیچ volume موجود یا ناشناخته‌ای را حذف نکن.
+
+تغییر اسنادی/توسعه‌ای را فقط در checkout ایزوله و همین branch انجام بده؛ branch را عوض نکن و به main push نکن. اگر شاخه یا checkout ایزوله در دسترس نیست، فقط گزارش read-only بساز و پیش از هر edit/ساخت stack متوقف شو.
 
 ## گام 1 — تحلیل منابع، تک‌به‌تک
 منابع اولیه مدیر:
