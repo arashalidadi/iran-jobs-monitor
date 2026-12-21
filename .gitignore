@@ -10,3 +10,4 @@ venv/
 .vscode/
 *.log
 .DS_Store
+data-dev/

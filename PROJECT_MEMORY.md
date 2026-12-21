@@ -190,3 +190,9 @@ git pull origin main && docker compose up -d --build   # آپدیت بعد از 
 - `jobPostCount` در پاسخ زندهٔ List = 67,028 [OBSERVED]؛ هر دو عدد 67k و عدد گزارش مدیر (~78.6k) در README ثبت شد؛ هیچ‌کدام اکنون مبنای تصمیم مهندسی نیست.
 - برچسب‌های اجباری شواهد: `[OBSERVED]`/`[DOC]`/`[REPO]`/`[INFERRED]`/`[UNKNOWN]` — هر `[UNKNOWN]` باید بدون حدس بماند. `docs/SITES/CANDIDATES.md` فهرست منابع تکمیلی تست‌نشده است.
 - گام بعدی بلاک‌شده: تصمیم مدیر دربارهٔ سیاست دادهٔ JobVision (و Karboom/Quera) پیش از نوشتن هر scraper. پله‌های ۲–۴ بخش ۸ («Jobinja», «IranTalent») با تصمیم جدول جدید جایگزین شده‌اند.
+
+**stack توسعهٔ ایزوله (پس از مجوز مدیر، ۲۰۲۶-۱۲-۲۱) — `docs/PHASE2_DEV_STACK_AUDIT_FA.md`:**
+- `docker-compose.dev.yml` ساخته شد: project `iran-jobs-monitor-dev`، شبکه `iran-jobs-monitor-dev-network`، volume `iran-jobs-monitor-dev-data`→`/app/data-dev`، image `iran-jobs-monitor-dev-dashboard:local`، فقط یک سرویس `dashboard` با `container_name: jobs-dev-dashboard`، bind `127.0.0.1:8051`، بدون `env_file` و بدون scheduler/crawler.
+- DB توسعه `sqlite:////app/data-dev/jobs-dev.db` با گارد دوگانه در `scripts/seed_dev_fixture.py` (`DEV_STACK=1` + پیشوند مسیر)؛ ۲۴ رکورد ساختگی `site="fixture"` و یک `ScrapeRun(status="success")`. `data-dev/` در `.gitignore`.
+- اجرا شد: `jobs-dev-dashboard` healthy روی `127.0.0.1:8051` (فقط loopback)، رندر با مرورگر تأیید شد (KPI/نمودارها/جدول با دادهٔ fixture). `jobs-dashboard` و `jobs-scheduler` production دست‌نخورده (Up 10 days, `0.0.0.0:8050`, healthy). firewall باز نشد.
+- هیچ ingest/crawler/migration/تغییر production اجرا نشد. تصمیم‌های مجوز JobVision/Karboom/Quera همچنان باز و ingest ممنوع است.

@@ -1,0 +1,55 @@
+# Development-only stack — ISOLATED from production.
+#
+# Isolation rules (see docs/PHASE2_DEV_STACK_AUDIT_FA.md):
+#   * project name is pinned to `iran-jobs-monitor-dev` (production is `iran-jobs-monitor`)
+#   * container name is `jobs-dev-dashboard` (production uses `jobs-dashboard` / `jobs-scheduler`)
+#   * network is the project-scoped `iran-jobs-monitor-dev` default network (production's network is untouched)
+#   * data lives in its own named volume `iran-jobs-monitor-dev-data`, NOT in ./data and NOT in any production path
+#   * no env_file: nothing is read from `.env`; all variables are declared inline below
+#   * bind address is 127.0.0.1 only, port 8051 (production owns 0.0.0.0:8050)
+#   * there is deliberately NO scheduler and NO crawler service in this file
+name: iran-jobs-monitor-dev
+
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: iran-jobs-monitor-dev-dashboard:local
+    container_name: jobs-dev-dashboard
+    command: python -m app.dashboard.app
+    environment:
+      PYTHONUNBUFFERED: "1"
+      # marker consumed by scripts/seed_dev_fixture.py guard
+      DEV_STACK: "1"
+      # dev-only sqlite inside the dev-only named volume (never the production ./data/jobs.db)
+      DATABASE_URL: sqlite:////app/data-dev/jobs-dev.db
+      DASH_HOST: 0.0.0.0
+      DASH_PORT: "8051"
+      DASH_REFRESH_SECONDS: "60"
+      TIMEZONE: Asia/Tehran
+      # crawler surface disabled by configuration regardless of code path
+      ENABLED_SITES: ""
+      SCRAPE_DELAY_SECONDS: "3"
+    ports:
+      # loopback only — no 0.0.0.0 bind, no firewall change
+      - "127.0.0.1:8051:8051"
+    volumes:
+      - dev-data:/app/data-dev
+    restart: "no"
+    mem_limit: 512m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8051/')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  dev-data:
+    name: iran-jobs-monitor-dev-data
+
+networks:
+  default:
+    name: iran-jobs-monitor-dev-network

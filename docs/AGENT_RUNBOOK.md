@@ -6,7 +6,9 @@
 > - مسیر کاری agent در فازهای توسعه **`/home/duna/iran-jobs-monitor-dev`** است، روی شاخهٔ `arena/c7ff8990-iran-jobs-monitor`.
 > - مسیر تولید `/home/duna/iran-jobs-monitor` **فقط‌خواندنی** است: هیچ نوشتن، stop/restart/build/pull، و هیچ دست‌زدن به کانتینرهای `jobs-dashboard`/`jobs-scheduler`، پورت 8050، `data/` یا `.env` آن مجاز نیست.
 > - قاعدهٔ «cwd را روی /home/duna/iran-jobs-monitor بگذار» و checklist مبتنی بر `docker compose` در زیر، **فقط برای عملیات تولیدی با تأیید صریح مدیر** معتبر است؛ برای کار توسعهٔ داخلی روی checkout `-dev` اعمال نشود.
-> - stack توسعه تا زمان ساخت یک Compose جدا (پورت `127.0.0.1:8051`، نام کانتینر و project name مجزا، بدون سرویس scheduler) **اجرا نمی‌شود** — جزئیات در `../PHASE2_ISOLATION_AUDIT_FA.md`.
+> - stack توسعه حالا یک Compose مستقل دارد: `docker-compose.dev.yml` (project `iran-jobs-monitor-dev`، کانتینر `jobs-dev-dashboard`، شبکه/volume جدا، `127.0.0.1:8051`، بدون scheduler). جزئیات و اثبات جداسازی در `../PHASE2_DEV_STACK_AUDIT_FA.md`.
+> - دستورهای dev: `docker compose -f docker-compose.dev.yml up -d` / `down` (هرگز `docker compose` بدون `-f` در مسیر dev اجرا نشود). DB توسعه fixture است (`scripts/seed_dev_fixture.py`, `site="fixture"`). **تا روشن‌شدن مجوز JobVision/Karboom/Quera، هیچ ingest/crawler در dev اجرا نمی‌شود.**
+> - تاریخچه (قبل از مجوز): stack توسعه اجرا نشده بود — `../PHASE2_ISOLATION_AUDIT_FA.md` همچنان سند ممیزی اولیه است.
 > - تحلیل منابع در `docs/SITES/` انجام شد؛ شمارهٔ ۱ اولویت JobVision است ولی **پیش‌شرط ادامه، تصمیم مدیر دربارهٔ Terms و robots مسیر Detail** است.
 
 ---
