@@ -1,5 +1,7 @@
 # Sanitized structure fixtures (Phase 2)
 
+> ⚠️ **PROVISIONAL** — شواهد زندهٔ این سند در ۲۰۲۶-۱۲-۲۱/۲۲ UTC (ساعت سیستم) ثبت شده‌اند، در حالی که تاریخ مرجع پروژه ۱۴ دسامبر ۲۰۲۶ است و اختلاف زمان حل نشده است (نگاه کنید به `docs/ADR/ADR-000-time-baseline-and-provisional-evidence.md`). این شواهد مبنای تصمیم قطعی دربارهٔ انقضا، تازگی یا مجوز نیستند.
+
 These files are **key/type skeletons only** — no scraped values, no company names, no contact data, no
 personal data. They were derived from the single observation requests recorded in
 `../OBSERVATION_LOG.md` (2026-12-21 UTC) and are meant to pin the *shape* of each source's payload for

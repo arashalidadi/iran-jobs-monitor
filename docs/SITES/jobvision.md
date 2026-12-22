@@ -1,5 +1,7 @@
 # تحلیل منبع: JobVision (جاب‌ویژن)
 
+> ⚠️ **PROVISIONAL** — شواهد زندهٔ این سند در ۲۰۲۶-۱۲-۲۱/۲۲ UTC (ساعت سیستم) ثبت شده‌اند، در حالی که تاریخ مرجع پروژه ۱۴ دسامبر ۲۰۲۶ است و اختلاف زمان حل نشده است (نگاه کنید به `docs/ADR/ADR-000-time-baseline-and-provisional-evidence.md`). این شواهد مبنای تصمیم قطعی دربارهٔ انقضا، تازگی یا مجوز نیستند.
+
 **دامنه canonical:** `https://jobvision.ir` (API: `candidateapi.jobvision.ir`)
 **آخرین مشاهدهٔ زنده:** ۲۰۲۶-۱۲-۲۱، ۲۲:۵۰–۲۳:۰۰ UTC (جزئیات هر درخواست در `OBSERVATION_LOG.md`)
 **وضعیت پشتیبانی کد:** connector موجود در `app/scraper/jobvision.py` — ادعای پوشش کامل دادهٔ سایت نمی‌شود.

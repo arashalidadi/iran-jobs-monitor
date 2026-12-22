@@ -1,5 +1,7 @@
 # Phase 2 observation log — raw probe record
 
+> ⚠️ **PROVISIONAL** — شواهد زندهٔ این سند در ۲۰۲۶-۱۲-۲۱/۲۲ UTC (ساعت سیستم) ثبت شده‌اند، در حالی که تاریخ مرجع پروژه ۱۴ دسامبر ۲۰۲۶ است و اختلاف زمان حل نشده است (نگاه کنید به `docs/ADR/ADR-000-time-baseline-and-provisional-evidence.md`). این شواهد مبنای تصمیم قطعی دربارهٔ انقضا، تازگی یا مجوز نیستند.
+
 All requests were single, low-volume, unauthenticated `GET`/`POST` calls to public endpoints made
 from the dev box on 2026-12-21 (UTC). User-Agent: `Mozilla/5.0 (X11; Linux x86_64) iran-jobs-monitor-research/1.0 (read-only policy audit; local-admin)`.
 Per-host spacing: >= 1.5s; no retries, no concurrency, no header spoofing beyond a plain browser-like UA/Accept.

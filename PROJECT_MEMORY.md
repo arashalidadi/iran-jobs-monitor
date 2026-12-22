@@ -196,3 +196,16 @@ git pull origin main && docker compose up -d --build   # آپدیت بعد از 
 - DB توسعه `sqlite:////app/data-dev/jobs-dev.db` با گارد دوگانه در `scripts/seed_dev_fixture.py` (`DEV_STACK=1` + پیشوند مسیر)؛ ۲۴ رکورد ساختگی `site="fixture"` و یک `ScrapeRun(status="success")`. `data-dev/` در `.gitignore`.
 - اجرا شد: `jobs-dev-dashboard` healthy روی `127.0.0.1:8051` (فقط loopback)، رندر با مرورگر تأیید شد (KPI/نمودارها/جدول با دادهٔ fixture). `jobs-dashboard` و `jobs-scheduler` production دست‌نخورده (Up 10 days, `0.0.0.0:8050`, healthy). firewall باز نشد.
 - هیچ ingest/crawler/migration/تغییر production اجرا نشد. تصمیم‌های مجوز JobVision/Karboom/Quera همچنان باز و ingest ممنوع است.
+
+## 13) Phase 3-طرح — معماری چندمنبعی و اختلاف زمان (۲۰۲۶-۱۲-۲۲ UTC؛ ساعت سیستم)
+
+**اختلاف زمان (ADR-000):**
+- `date -u` = `Tue Dec 22 00:44 UTC 2026`؛ `timedatectl`: NTP active، `System clock synchronized: yes`، Timezone `Etc/UTC`.
+- تاریخ مرجع اسناد پروژه: ۱۴ دسامبر ۲۰۲۶ (`PROJECT_GOALS.md`، `ARCHITECTURE_AUDIT_PROPOSAL_FA.md`، `PLATFORM_AND_PHASE_ROADMAP_FA.md`). commitها: `cb01243` 2026-12-11 (main/prod)، `3af98c1` 2026-12-17، `0263b95` 2026-12-21، `5f3ab3d` 2026-12-21، `cd7e222` 2026-12-21. کانتینر prod از 2026-12-11، dev از 2026-12-21.
+- اختلاف ۷–۸ روزه حل نشد؛ ساعت تغییر نکرد؛ همهٔ شواهد زندهٔ `docs/SITES/*` و `OBSERVATION_LOG.md` با بنر `PROVISIONAL` علامت خوردند (`docs/ADR/ADR-000-...`). زمان‌ها UTC ثبت می‌شوند و بازنویسی نمی‌شوند.
+
+**ADR/ERD پیشنهادی (وضعیت Proposed — هیچ schema/کد/DB تغییر نکرد):**
+- `docs/ADR/ADR-001-multisource-data-model.md`: لایه‌های Source → RawPayload (sha256، فشرده، تغییرناپذیر) → Observation (زمان‌دار، parser_version، parsed_jsonb، data_origin) → Job/Company نرمال‌شده؛ JobSnapshot، JobLifecycleEvent، JobFieldProvenance، CompanyRecord، جداول ابعاد (Location/Skill/Category/Benefit) و JobCluster/CompanyCluster قابل بازبینی. یک اسکیمای PostgreSQL مشترک (`core`/`raw`/`ops`/`analytics`) + JSONB به‌جای schema-per-site (جایگزین‌ها ثبت شده؛ تصمیم با مدیر).
+- `docs/ADR/ERD-001-multisource.md`: ERD (Mermaid)، دیکشنری ستون‌ها/قیدها، جریان داده، قواعد normalization (واحد مبنا تومان؛ دوره/نوع حقوق؛ تاریخ جلالی/بدون offset با `Asia/Tehran` + ثبت `assumed_tz`؛ Karboom JSON-LD با `strict=False` و `employmentType` کدگذاری‌شده)، dedup درون/بین‌منبعی (خوشه، هرگز حذف؛ fixture هرگز خوشه نمی‌شود)، ماشین حالت lifecycle (expired_only_with_evidence؛ خطای شبکه هرگز حذف نیست)، retention (raw/observation نامحدود فشرده؛ soft status؛ PII ممنوع)، mapping از `job_posts`/`scrape_runs` و طرح تست ۱۲ بخشی.
+- تصمیم‌های باز مدیر: مدل مشترک vs schema-per-site؛ retention؛ تاریخ مرجع/ساعت؛ مجوز JobVision/Karboom/Quera؛ هدف PostgreSQL؛ PII؛ تأیید طرح تست.
+- وضعیت runtime بدون تغییر: dev (`jobs-dev-dashboard`, `127.0.0.1:8051`, fixture) و production (`jobs-dashboard`/`jobs-scheduler`, `0.0.0.0:8050`) دست‌نخورده.

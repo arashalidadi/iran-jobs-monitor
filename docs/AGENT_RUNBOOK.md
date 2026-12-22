@@ -11,6 +11,12 @@
 > - تاریخچه (قبل از مجوز): stack توسعه اجرا نشده بود — `../PHASE2_ISOLATION_AUDIT_FA.md` همچنان سند ممیزی اولیه است.
 > - تحلیل منابع در `docs/SITES/` انجام شد؛ شمارهٔ ۱ اولویت JobVision است ولی **پیش‌شرط ادامه، تصمیم مدیر دربارهٔ Terms و robots مسیر Detail** است.
 
+> **به‌روزرسانی Phase 3-طرح (۲۰۲۶-۱۲-۲۲ UTC، ساعت سیستم؛ ADR-000) — معماری پیشنهادی، بدون پیاده‌سازی:**
+> - اختلاف زمان: ساعت سیستم/NTP روی ۲۰۲۶-۱۲-۲۲ UTC هم‌گام است، ولی تاریخ مرجع اسناد ۱۴ دسامبر ۲۰۲۶ است؛ ساعت تغییر داده نشد و شواهد زندهٔ `docs/SITES/*` با بنر `PROVISIONAL` علامت‌گذاری شدند (`docs/ADR/ADR-000-time-baseline-and-provisional-evidence.md`).
+> - پیشنهاد معماری چندمنبعی: `docs/ADR/ADR-001-multisource-data-model.md` (وضعیت Proposed) + `docs/ADR/ERD-001-multisource.md` (ERD، دیکشنری، نرمال‌سازی واحدها، dedup، lifecycle، retention، طرح تست).
+> - **هیچ کد/schema/crawler/migration/تغییر DB یا production در این فاز انجام نمی‌شود** تا مدیر ADR-001، سیاست retention و مجوز منابع را تأیید کند. تغییر schema فقط در DB آزمایشی dev و پس از تأیید مجاز است.
+> - زیرساخت فعلی dev (`jobs-dev-dashboard` روی `127.0.0.1:8051`، DB fixture) همان است؛ production (`jobs-dashboard`/`jobs-scheduler`، `0.0.0.0:8050`) دست‌نخورده.
+
 ---
 
 ## CHECKLIST شروع هر نشست
