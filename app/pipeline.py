@@ -4,6 +4,10 @@
   1) مسیر اصلی: List API (صفحات جدیدترین‌ها)
   2) مسیر جایگزین: تفاضل شناسه‌های سایت‌مپ با دیتابیس — وقتی List API محدود/ناکام است
      (سایت‌مپ فقط ۲ درخواست gzip است و هرگز محدود نمی‌شود؛ فقط اگهی‌های جدید را می‌دهد)
+
+گام بعدی (۲۰۲۶-۱۲-۲۴):
+  - فیلدهای ساخت‌یافتهٔ جدید (۲۵ ستون) با هر جزئیات تازه ذخیره می‌شوند
+  - پروفایل شرکتِ هر اگهی (از دادهٔ جاسازی‌شدهٔ Detail) خودکار در جدول companies ثبت می‌شود
 """
 import hashlib
 import logging
@@ -11,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from app.company_service import upsert_company_from_embedded
 from app.database import SessionLocal
 from app.models import JobPost, ScrapeRun
 from app.scraper import get_scraper
@@ -30,13 +35,36 @@ DETAIL_FIELDS = (
     "job_type", "work_mode", "experience_level", "category",
     "salary_min", "salary_max", "salary_text", "description", "skills",
     "posted_at", "deadline",
+    # ---------- گام بعدی: فیلدهای ساخت‌یافتهٔ ۴۳ ستون دیتاست قدیمی ----------
+    "gender_fa", "industry_fa", "industry_en",
+    "main_category_fa", "secondary_categories_fa",
+    "work_type_en", "province_en", "city_en",
+    "salary_can_be_shown",
+    "required_experience_years", "related_experience_industry",
+    "work_days", "language_skills", "software_skills", "academic_fields",
+    "benefits_fa", "benefits_en",
+    "disability_support", "min_age", "max_age",
+    "military_service", "is_remote", "is_internship", "priority_local",
+    "company_id",
 )
 
 TEXT_FIELDS = {
     "url", "title", "company_name", "company_logo_url", "province", "city",
     "job_type", "work_mode", "experience_level", "category", "salary_text", "description",
+    "gender_fa", "industry_fa", "industry_en",
+    "main_category_fa", "secondary_categories_fa",
+    "work_type_en", "province_en", "city_en",
+    "work_days", "language_skills", "software_skills", "academic_fields",
+    "benefits_fa", "benefits_en",
 }
 SALARY_FIELDS = {"salary_min", "salary_max"}
+INT_FIELDS = {"required_experience_years", "min_age", "max_age", "company_id"}
+BOOL_FIELDS = {
+    "salary_can_be_shown", "related_experience_industry",
+    "disability_support", "military_service",
+    "is_remote", "is_internship", "priority_local",
+}
+NON_MODEL_FIELDS = {"raw", "company_detail"}   # کلیدهای جزئیات که ستون دیتابیس ندارند
 
 
 def _clean_field(field: str, value):
@@ -47,6 +75,13 @@ def _clean_field(field: str, value):
         return to_str(value)
     if field in SALARY_FIELDS:
         return to_float(value)
+    if field in INT_FIELDS:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+    if field in BOOL_FIELDS:
+        return bool(value)
     if field == "skills":
         if isinstance(value, list):
             cleaned = [to_str(v) for v in value]
@@ -83,6 +118,17 @@ def _apply_detail(job: JobPost, detail: dict):
         job.raw_json = detail["raw"]
 
 
+def _upsert_company_from_detail(db, detail: dict, sid: str = ""):
+    """ثبت/به‌روزرسانی شرکت از دادهٔ جاسازی‌شدهٔ اگهی — خرابی آن هرگز روند اگهی را نمی‌شکند."""
+    comp = detail.get("company_detail")
+    if not isinstance(comp, dict) or comp.get("id") in (None, "", []):
+        return
+    try:
+        upsert_company_from_embedded(db, comp)
+    except Exception as exc:
+        log.warning("ثبت شرکت از اگهی %s ناکام ماند: %s", sid, exc)
+
+
 def mark_stale_inactive(db, site: str, days: int = 45):
     """اگهی‌هایی که مدت‌ها دیده نشده‌اند را غیرفعال می‌کند (منقضی)."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
@@ -110,6 +156,7 @@ def _save_new_job_from_detail(db, site: str, sid: str, scraper, stats) -> JobPos
     try:
         detail = scraper.fetch_detail(sid)
         _apply_detail(job, detail)
+        _upsert_company_from_detail(db, detail, sid)
         stats["details"] += 1
     except ValueError:
         # پاسخ خالی: اگهی منقضی/حذف‌شده در مبدأ
@@ -205,6 +252,7 @@ def run_site(site: str, *, keyword: str = "", max_pages: int = 0, fetch_details:
                             if detail.get("raw") is None:
                                 detail["raw"] = item.get("raw")
                             _apply_detail(job, detail)
+                            _upsert_company_from_detail(db, detail, sid)
                             stats["details"] += 1
                         except Exception as exc:
                             log.warning("جزئیات اگهی %s/%s ناکام ماند: %s", site, sid, exc)
@@ -281,6 +329,7 @@ def run_backfill(site: str, *, limit: int = 0, fetch_details: bool = True) -> di
                     try:
                         detail = scraper.fetch_detail(sid)
                         _apply_detail(job, detail)
+                        _upsert_company_from_detail(db, detail, sid)
                         stats["details"] += 1
                     except Exception as exc:
                         log.warning("جزئیات اگهی %s ناکام ماند: %s", sid, exc)

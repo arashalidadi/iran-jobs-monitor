@@ -4,6 +4,9 @@
 این اسکریپت به‌ترتیب جدیدترین‌ها جزئیات کامل هر اگهی را می‌گیرد و رکورد را غنی می‌کند.
 قابل اجرای مکرر: هر بار ادامه می‌دهد تا تمام شود یا به سقف این اجرا برسد.
 
+گام بعدی (۲۰۲۶-۱۲-۲۴): فیلدهای ساخت‌یافتهٔ جدید (۲۵ ستون) با هر جزئیات ذخیره و
+پروفایل شرکتِ هر اگهی خودکار در جدول companies ثبت می‌شود.
+
 مثال‌ها:
     python -m scripts.fill_details --site jobvision --max 500   # حداکثر ۵۰۰ اگهی در این اجرا
     python -m scripts.fill_details --site jobvision             # تا اتمام کامل (برای اجرای پس‌زمینه)
@@ -15,6 +18,7 @@ import time
 import requests
 from sqlalchemy import cast, Integer
 
+from app.company_service import upsert_company_from_embedded
 from app.database import SessionLocal
 from app.models import JobPost
 from app.scraper import get_scraper
@@ -94,12 +98,19 @@ def run(site: str, limit: int = 0) -> dict:
                     continue
                 consecutive_errors = 0
                 for field, val in detail.items():
-                    if field == "raw" or val in (None, "", []):
+                    if field in ("raw", "company_detail") or val in (None, "", []):
                         continue
                     current = getattr(job, field, None)
                     if current in (None, "", []) or (field == "title" and current == "؟"):
                         setattr(job, field, val)
                 job.raw_json = detail.get("raw") or job.raw_json
+                # گام بعدی: ثبت پروفایل شرکت از دادهٔ جاسازی‌شدهٔ اگهی (بدون درخواست اضافه)
+                comp = detail.get("company_detail")
+                if isinstance(comp, dict) and comp.get("id") is not None:
+                    try:
+                        upsert_company_from_embedded(db, comp)
+                    except Exception as exc:
+                        log.warning("ثبت شرکت اگهی %s ناکام ماند: %s", job.source_id, exc)
                 stats["done"] += 1
                 db.commit()
                 scraper._sleep()
