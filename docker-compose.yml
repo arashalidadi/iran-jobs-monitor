@@ -10,6 +10,9 @@ services:
     env_file: .env
     volumes:
       - ./data:/app/data
+      # کد زنده از مخزن (استقرار سریع با فقط restart — بدون build)
+      - ./app:/app/app:ro
+      - ./scripts:/app/scripts:ro
     restart: unless-stopped
     mem_limit: 1g
     cpus: 0.8
@@ -28,6 +31,9 @@ services:
     env_file: .env
     volumes:
       - ./data:/app/data
+      # کد زنده از مخزن (استقرار سریع با فقط restart — بدون build)
+      - ./app:/app/app:ro
+      - ./scripts:/app/scripts:ro
     restart: unless-stopped
     mem_limit: 512m
     cpus: 0.5

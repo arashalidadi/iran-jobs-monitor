@@ -176,14 +176,13 @@ def extract_extended_fields(data: dict) -> dict:
         if city_obj.get("titleEn"):
             out["city_en"] = to_str(city_obj.get("titleEn"))
 
-    # حقوق اعلام شده؟
+    # حقوق اعلام شده؟ — برای همهٔ اگهی‌های دارای جزئیات True/False (مطابق دیتاست قدیمی)
     sal = data.get("salary")
-    if sal is not None:
-        sal_d = sal if isinstance(sal, dict) else {}
-        out["salary_can_be_shown"] = bool(
-            sal_d.get("titleFa") or sal_d.get("title") or sal_d.get("titleEn")
-            or sal_d.get("min") is not None or sal_d.get("max") is not None
-        )
+    sal_d = sal if isinstance(sal, dict) else {}
+    out["salary_can_be_shown"] = bool(
+        sal_d.get("titleFa") or sal_d.get("title") or sal_d.get("titleEn")
+        or sal_d.get("min") is not None or sal_d.get("max") is not None
+    )
 
     # سابقهٔ کار لازم (سال) + بولی مرتبط‌بودن
     req_years = data.get("requiredRelatedExperienceYears")
@@ -264,6 +263,9 @@ def extract_extended_fields(data: dict) -> dict:
         out["is_internship"] = bool(data.get("isInternship"))
     if data.get("priorityWithLocalCandidate") is not None:
         out["priority_local"] = bool(data.get("priorityWithLocalCandidate"))
+    elif "priorityWithLocalCandidate" in data:
+        # کلید هست ولی null — یعنی اولویت بومی ندارد (مطابق رفتار سایت)
+        out["priority_local"] = False
 
     # سن مجاز
     amin = data.get("requiredAgeMin")
