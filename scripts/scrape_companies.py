@@ -69,6 +69,60 @@ def _mark_not_found(db, cid: int):
     db.commit()
 
 
+def _backfill_post_properties(db, scraper, cid: int, stats: dict):
+    """نشاندن فیلدهای properties اگهی‌های این شرکت روی رکوردهای مربوطه (fill-if-empty).
+
+    Detail API فیلد requiredRelatedExperienceYears را همیشه null می‌دهد؛ مقدار
+    واقعی سابقهٔ لازم فقط در properties لیست اگهی‌های شرکت است (تأییدشده ۲۰۲۶-۱۲-۲۴).
+    salaryCanBeShown هم اینجا به‌صورت صریح تأیید می‌شود (فقط خالی‌ها).
+    """
+    try:
+        posts = scraper.fetch_company_jobposts(cid)
+    except Exception as exc:
+        log.warning("لیست اگهی‌های شرکت %s ناکام ماند: %s", cid, exc)
+        return
+    if not posts:
+        return
+    exp_rows, sal_rows = [], []
+    for jp in posts:
+        if not isinstance(jp, dict):
+            continue
+        sid = str(jp.get("id") or "")
+        if not sid:
+            continue
+        props = jp.get("properties") if isinstance(jp.get("properties"), dict) else {}
+        years = props.get("requiredRelatedExperienceYears")
+        if isinstance(years, (int, float)) and not isinstance(years, bool):
+            exp_rows.append({"sid": sid, "y": int(years), "r": years > 0})
+        scb = props.get("salaryCanBeShown")
+        if scb is not None:
+            sal_rows.append({"sid": sid, "s": bool(scb)})
+    try:
+        if exp_rows:
+            db.execute(
+                text(
+                    "UPDATE job_posts SET required_experience_years = :y, "
+                    "related_experience_industry = :r "
+                    "WHERE site = 'jobvision' AND source_id = :sid "
+                    "AND required_experience_years IS NULL"
+                ),
+                exp_rows,
+            )
+        if sal_rows:
+            db.execute(
+                text(
+                    "UPDATE job_posts SET salary_can_be_shown = :s "
+                    "WHERE site = 'jobvision' AND source_id = :sid "
+                    "AND salary_can_be_shown IS NULL"
+                ),
+                sal_rows,
+            )
+        stats["props_filled"] = stats.get("props_filled", 0) + len(exp_rows) + len(sal_rows)
+    except Exception as exc:
+        db.rollback()
+        log.warning("به‌روزرسانی properties شرکت %s ناکام ماند: %s", cid, exc)
+
+
 def run(site: str, limit: int = 0, delay: float = 1.2) -> dict:
     scraper = get_scraper(site)(delay=delay, timeout=REQUEST_TIMEOUT)
     db = SessionLocal()
@@ -90,6 +144,8 @@ def run(site: str, limit: int = 0, delay: float = 1.2) -> dict:
                     consecutive_errors = 0
                 else:
                     upsert_company_from_api(db, data)
+                    # گام بعدی: فیلدهای properties اگهی‌های این شرکت (سابقهٔ لازم/حقوق اعلامی)
+                    _backfill_post_properties(db, scraper, cid, stats)
                     db.commit()
                     stats["done"] += 1
                     consecutive_errors = 0

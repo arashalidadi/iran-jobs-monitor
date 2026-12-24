@@ -46,6 +46,7 @@ BASE_URL = "https://jobvision.ir"
 LIST_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/List"
 DETAIL_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/Detail"
 COMPANY_DETAILS_URL = "https://candidateapi.jobvision.ir/api/v1/Company/Details"
+COMPANY_JOBPOSTS_URL = "https://candidateapi.jobvision.ir/api/v1/JobPost/GetListOfCompanyJobPosts"
 SITEMAP_INDEX_URL = "https://jobvision.ir/sitemap.xml"      # index → jobposts-*.xml.gz
 SITEMAP_URL = "https://jobvision.ir/sitemap/jobposts.xml"   # آدرس قدیمی — فقط fallback
 PAGE_SIZE = 30
@@ -523,6 +524,20 @@ class JobVisionScraper(BaseScraper):
         if not data:
             return None
         return data
+
+    def fetch_company_jobposts(self, company_id):
+        """لیست اگهی‌های یک شرکت با فیلدهای properties (سابقهٔ لازم، حقوق اعلامی، ...).
+
+        نکتهٔ مهم: Detail API فیلد requiredRelatedExperienceYears را همیشه null می‌دهد؛
+        مقدار واقعی (سال سابقهٔ لازم) فقط در properties همین لیست است.
+        """
+        resp = self.get_json(COMPANY_JOBPOSTS_URL, params={"companyId": int(company_id)})
+        if isinstance(resp, dict) and resp.get("isSuccess") is False:
+            raise ValueError(f"پاسخ ردشده برای اگهی‌های شرکت {company_id}: statusCode={resp.get('statusCode')}")
+        data = (resp or {}).get("data") if isinstance(resp, dict) else resp
+        if data is None:
+            return []
+        return data if isinstance(data, list) else []
 
     # ---------------- بک‌فیل کامل از سایت‌مپ ----------------
 
