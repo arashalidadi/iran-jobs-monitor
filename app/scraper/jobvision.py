@@ -510,14 +510,18 @@ class JobVisionScraper(BaseScraper):
 
     # ---------------- جزئیات کامل شرکت (گام بعدی) ----------------
 
-    def fetch_company(self, company_id) -> dict:
-        """پروفایل کامل یک شرکت از API اختصاصی — شامل استان/شهر شرکت، آمار و امتیازها."""
+    def fetch_company(self, company_id):
+        """پروفایل کامل یک شرکت — شامل استان/شهر شرکت، آمار و امتیازها.
+
+        بازگشت None = شرکت نامعتبر/حذف‌شده (مثل id=0) — وضعیت قطعی.
+        ValueError = پاسخ ردشده (احتمالاً محدودیت موقت) — وضعیت گذرا.
+        """
         resp = self.get_json(COMPANY_DETAILS_URL, params={"companyId": int(company_id)})
         if isinstance(resp, dict) and resp.get("isSuccess") is False:
             raise ValueError(f"پاسخ ردشده برای شرکت {company_id}: statusCode={resp.get('statusCode')}")
         data = (resp or {}).get("data") or {}
         if not data:
-            raise ValueError(f"پاسخ خالی از Company/Details برای {company_id}")
+            return None
         return data
 
     # ---------------- بک‌فیل کامل از سایت‌مپ ----------------

@@ -47,7 +47,7 @@ def pending_companies(db, limit: int = 0) -> list:
         SELECT j.company_id AS cid, COUNT(*) AS n
         FROM job_posts j
         LEFT JOIN companies c ON c.company_id = j.company_id
-        WHERE j.company_id IS NOT NULL
+        WHERE j.company_id IS NOT NULL AND j.company_id > 0
           AND j.site = 'jobvision'
           AND (c.id IS NULL OR c.scraped_at IS NULL)
         GROUP BY j.company_id
@@ -83,10 +83,16 @@ def run(site: str, limit: int = 0, delay: float = 1.2) -> dict:
         for i, cid in enumerate(ids, 1):
             try:
                 data = scraper.fetch_company(cid)
-                upsert_company_from_api(db, data)
-                db.commit()
-                stats["done"] += 1
-                consecutive_errors = 0
+                if data is None:
+                    # شرکت نامعتبر/حذف‌شده (مثل id=0) — وضعیت قطعی؛ دیگر تلاش نمی‌کنیم
+                    _mark_not_found(db, cid)
+                    stats["not_found"] += 1
+                    consecutive_errors = 0
+                else:
+                    upsert_company_from_api(db, data)
+                    db.commit()
+                    stats["done"] += 1
+                    consecutive_errors = 0
             except requests.exceptions.HTTPError as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 if status == 404:
